@@ -146,6 +146,23 @@ const VOICE_ASK = /(voice\s*(lo|note|message)|audio\s*(lo|message)|vinipinch|cha
 // It also tells the team when the reason is an empty AI account.
 const why = (resp) => notify.aiFailed(resp);
 
+// One stumble on the way to the model is not an outage. On 29 Nov a single
+// "fetch failed" turned a patient's "K Madam", in the middle of booking, into
+// the fixed clinic card, and the proper answer went out half an hour later.
+// A dropped connection or a busy/overloaded answer is tried once more after
+// a moment; anything else (a refused request, an empty account) is not,
+// because asking again would only get the same no.
+const RETRY_STATUS = new Set([429, 500, 502, 503, 504, 529]);
+async function claudeFetch(init) {
+  let resp;
+  try { resp = await fetch("https://api.anthropic.com/v1/messages", init); }
+  catch (e) { console.error("wa: model unreachable, trying once more —", e && e.message); }
+  if (resp && !RETRY_STATUS.has(resp.status)) return resp;
+  if (resp) console.error(`wa: model busy (${resp.status}), trying once more`);
+  await new Promise((r) => setTimeout(r, Number(process.env.WA_AI_RETRY_MS || 1500)));
+  return fetch("https://api.anthropic.com/v1/messages", init);
+}
+
 // A voice note nobody could transcribe, a sticker, a location pin: all of them
 // land in the history as a turn with no words. The API refuses an empty text
 // block outright — 400, no reply sent, and the patient is left waiting. So no
@@ -183,7 +200,7 @@ async function askClaudeOnce(hist, userMsg, profileName, extraCtx, sysExtra, opt
   const messages = turns(hist);
   messages.push({ role: "user", content: said((extraCtx || "") + (profileName ? `[patient name on WhatsApp: ${profileName}] ` : "") + said(userMsg)) || NO_WORDS });
 
-  const resp = await fetch("https://api.anthropic.com/v1/messages", {
+  const resp = await claudeFetch({
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -879,7 +896,7 @@ async function askClaudeVision(hist, media, caption, profileName, extraCtx, sysE
       { type: "text", text: said((extraCtx || "") + (profileName ? `[patient name on WhatsApp: ${profileName}] ` : "") + said(caption)) || "Photo pampanu — analysis cheyandi." },
     ],
   });
-  const resp = await fetch("https://api.anthropic.com/v1/messages", {
+  const resp = await claudeFetch({
     method: "POST",
     headers: {
       "Content-Type": "application/json",

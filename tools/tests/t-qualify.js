@@ -143,7 +143,7 @@ const cfg = { kind: "pg" };
   is(JSON.parse(h.run(["LRANGE", "lint:log", "0", "0"])[0]).rewritten, true, "the editor's log says it was rewritten");
 
   console.log("\n  — stranded chats —");
-  claude.push(500);
+  claude.push(500, 500);   // the model is asked twice before the holding card goes
   await say("9876501906", "Naaku pigmentation undi, treatment undha?", "Sita");
   const stranded = await recover.findStranded(cfg, 30);
   is(stranded.map((s) => s.phone), ["9876501906"], "a patient who got the holding reply is found");
@@ -161,7 +161,7 @@ const cfg = { kind: "pg" };
   // has got to. Killed here, every job BELOW it — the evening report, the key
   // sweep — never runs at all, and the only trace is a timeout line. So it
   // stops between chats when the clock is gone and says what it left behind.
-  claude.push(500);
+  claude.push(500, 500);   // the model is asked twice before the holding card goes
   await say("9876501907", "Hair fall ekkuva ayindi, em cheyyali?", "Radha");
   Date.now = () => at11;
   h.sent.length = 0;
@@ -203,7 +203,7 @@ const cfg = { kind: "pg" };
 
   // A stranded chat, so the walk actually reaches the opt-out line — counting
   // reads on a path nothing travels proves nothing at all.
-  claude.push(500);
+  claude.push(500, 500);   // the model is asked twice before the holding card goes
   await say("9876501908", "Acne scars ki em treatment?", "Padma");
   const one = (await recover.findStranded(cfg, 30, { rows: await inboxMod.threads(cfg, 200), optout: new Set() }))
     .map((x) => x.phone);

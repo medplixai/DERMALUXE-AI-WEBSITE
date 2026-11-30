@@ -76,7 +76,11 @@ async function run(cfg, max, until, ctx) {
         if (m.dir === "in" && n.dir === "out") { hist.push({ u: m.text, a: n.text }); i++; }
       }
       const out = await wa.askClaude(hist.slice(-8), s.lastIn.text, s.name, "[The patient wrote this earlier and got no proper answer — answer it now, warmly, no apology longer than a few words] ");
-      const reply = String(out.reply || "").trim();
+      // Through the editor, like every other reply. On 29 Nov this path sent
+      // "Happy Mobiles ekkuresi" — and it is the one road out of the agent
+      // where a treatment price would not have been taken out.
+      const checked = await require("./_lint.js").check(cfg, out, s.lastIn.text, clean.filter((m) => m.dir === "out").slice(-3).map((m) => m.text), { profileName: s.name, channel: "wa" }).catch(() => out);
+      const reply = String((checked && checked.reply) || "").trim();
       if (!reply || isHold(reply)) { res.failed++; continue; }
       const ok = await notify.sendWa(s.phone, reply);
       if (!ok) { res.failed++; continue; }

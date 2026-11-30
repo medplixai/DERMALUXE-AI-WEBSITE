@@ -167,7 +167,10 @@ function lintReply(out, patientText, recent, opts) {
   const ackOnly = /^\s*(ok+|okay|sare|sari|thanks?|thank you|thanku|alage|vastanu|vastam|👍|🙏)[\s.!🙏👍]*$/i.test(lastMsg);
   const confirmish = /(book ayindi|note chesanu|confirm|reserve chesa|✅|ventane|immediately|call cheyandi|99[45]91 34666|emergency)/i.test(prose);
   const goodbye = /(see you|take care|kaluddam|jagratta|thank you|dhanyavadalu|welcome)/i.test(prose);
-  if (questions === 0 && !hasChoice && !confirmish && !asksToStop(lastMsg) && !(goodbye && (o.booked || ackOnly)) && prose.length > 60) {
+  // Not for somebody whose slot is already held: there the next step is
+  // simply coming in, and the forced question was "Aa 6 PM slot ni confirm
+  // cheyamantara?" to a patient who had booked 6 PM a minute before (29 Nov).
+  if (questions === 0 && !hasChoice && !confirmish && !o.booked && !asksToStop(lastMsg) && !(goodbye && ackOnly) && prose.length > 60) {
     faults.push({ code: "no_next_step", note: "reply question lekunda, buttons/slots lekunda aagipoyindi (dead end) — chivarlo okka chinna question leda slots undali" });
   }
 

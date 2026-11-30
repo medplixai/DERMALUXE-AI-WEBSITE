@@ -204,14 +204,14 @@ const clear = () => { sent.length = 0; h.sent.length = 0; };
 
   console.log("\n  — when the model fails —");
   clear();
-  claude.push(500);
+  claude.push(500, 500);   // one 500 is tried again; an outage is two in a row
   const f = await say("9876500008", "hello");
   is(f.code, 200, "a model outage still answers Meta, so it does not retry forever");
   is(((lastTo("9876500008") || {}).text || "").length > 10, true, "and the patient still gets a reply");
   // 7 Nov, 15:28–16:50: the AI account was empty and four patients got the
   // same clinic card for every message they sent.
   const cardsBefore = sentTo("9876500008");
-  claude.push(500);
+  claude.push(500, 500);
   const again = await say("9876500008", "hello?");
   is([again.code, again.body && again.body.muted, sentTo("9876500008") - cardsBefore], [200, true, 0], "a second failure within two hours answers Meta silently — the card is not repeated");
   claude.push("sorry I can't format that");

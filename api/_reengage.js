@@ -9,7 +9,7 @@
 //   * only chats where the last word was ours and they had written to us,
 //   * only inside WhatsApp's 24-hour window (older ones are the template
 //     ladder's job, in cron-followup),
-//   * never for someone booked, opted out, a D grade, or held by a colleague,
+//   * never for someone booked (on the desk's word or with a slot coming up), opted out, a D grade, or held by a colleague,
 //   * three nudges at most, ever: one hour, next morning, two days,
 //   * only between 8 AM and 9 PM IST,
 //   * the moment they reply, the count resets and we stop.
@@ -28,7 +28,15 @@ async function candidates(cfg, ctx) {
   const qualify = require("./_qualify.js");
   const rows = (ctx && ctx.rows) || await inbox.threads(cfg, 200);
   const optSet = ctx && ctx.optout;
+  // Somebody with a slot coming up. "Booked" on the lead is the desk's word
+  // and the agent never writes it: on 29 Nov a patient who had just taken
+  // 7:30 PM tomorrow, and confirmed it, was nudged "7:30 PM slot free ga
+  // undi" two hours later. The appointment list is where a booking lives.
+  const slotted = new Set();
+  const aq = await guard.kvCommand(cfg, ["LRANGE", "appt:q", "0", "399"]).catch(() => ({}));
+  for (const s of ((aq && aq.result) || [])) { const a = parse(s, null); if (a && a.ph && Number(a.at) > Date.now() - 2 * 3600000) slotted.add(a.ph); }
   for (const t of rows) {
+    if (slotted.has(t.phone)) continue;
     if (t.human || t.lastDir !== "out") continue;                 // we spoke last, and no colleague holds it
     if (!t.lastIn || Date.now() - t.lastIn > 23.5 * 3600000) continue;   // inside the window
     const st = parse(((await guard.kvCommand(cfg, ["GET", `rg:${t.phone}`]).catch(() => ({}))) || {}).result || "", null) || { n: 0, at: 0 };
@@ -93,9 +101,15 @@ async function run(cfg, max, until, ctx) {
     try {
       const th = await inbox.thread(cfg, c.phone);
       const msgs = (th.msgs || []).slice(-10);
+      // Our own messages that got no answer — an earlier nudge, above all —
+      // join the reply before them. Paired strictly one-for-one they fell
+      // out, and on 29 Nov the same "shave, don't wax" tip went to one
+      // patient at 8:45 and again at 11:46: the model never saw the first.
       const hist = [];
-      for (let i = 0; i < msgs.length - 1; i++) {
-        if (msgs[i].dir === "in" && msgs[i + 1].dir === "out") { hist.push({ u: msgs[i].text, a: msgs[i + 1].text }); i++; }
+      for (let i = 0; i < msgs.length; i++) {
+        const m = msgs[i];
+        if (m.dir === "in" && msgs[i + 1] && msgs[i + 1].dir === "out") { hist.push({ u: m.text, a: msgs[i + 1].text }); i++; }
+        else if (m.dir === "out" && hist.length) hist[hist.length - 1].a += "\n\n" + m.text;
       }
       const hrs = Math.round((Date.now() - c.lastIn) / 3600000);
       const lang = langOf(msgs);
