@@ -20,6 +20,7 @@ const inbox = require("./_inbox.js");
 const notify = require("./_notify.js");
 
 const GAPS_MIN = [60, 20 * 60, 48 * 60];
+const LATER = /\b(tell|let)\s+you\s+later\b|\b(i'?ll|i will)\s+(call|come back|tell|inform|let you know)\b|\blater\b|\b(tarvata|taruvata|tharvatha|taravata)\b|\b(chepthanu|cheptanu|chebutanu|chebuthanu|chepta)\b|\bphone\s+chesi\b|తర్వాత|చెప్తాను/i;
 const parse = (s, d) => { try { return JSON.parse(s); } catch (e) { return d; } };
 
 // `ctx`: see _recover.findStranded — the shared inbox rows and opt-out list.
@@ -37,6 +38,9 @@ async function candidates(cfg, ctx) {
   for (const s of ((aq && aq.result) || [])) { const a = parse(s, null); if (a && a.ph && Number(a.at) > Date.now() - 2 * 3600000) slotted.add(a.ph); }
   for (const t of rows) {
     if (slotted.has(t.phone)) continue;
+    // "I will tell you later" (30 Nov) was nudged an hour and a half later.
+    // A patient who said they will come back to us is left alone that day.
+    if (LATER.test(String(t.lastInText || "")) && Date.now() - (Number(t.lastIn) || 0) < 20 * 3600000) continue;
     if (t.human || t.lastDir !== "out") continue;                 // we spoke last, and no colleague holds it
     if (!t.lastIn || Date.now() - t.lastIn > 23.5 * 3600000) continue;   // inside the window
     const st = parse(((await guard.kvCommand(cfg, ["GET", `rg:${t.phone}`]).catch(() => ({}))) || {}).result || "", null) || { n: 0, at: 0 };

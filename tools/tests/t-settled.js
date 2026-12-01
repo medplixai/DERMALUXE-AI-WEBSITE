@@ -87,7 +87,7 @@ process.env.ANTHROPIC_API_KEY = "test";
   is(/WHEN IT IS SETTLED, STOP ASKING/.test(src) && /ask NOTHING more/.test(src), true, "the agent is told: once the time is fixed, an \"ok\" gets one warm line and no question");
   is(/believe them: offer once to cancel it/.test(src), true, "and \"repu avasaram ledu\" is believed, not argued with");
   const drops = (src.match(/await overtaken\(cfg, digits, loggedAt\)/g) || []).length;
-  is(drops, 2, "a reply is checked for a newer message twice: after writing it and again just before it goes");
+  is(drops, 3, "a reply is checked for a newer message three times: after writing it, after the editor, and at the door");
 
   console.log("\n  — today is today —");
   const now = Date.now();

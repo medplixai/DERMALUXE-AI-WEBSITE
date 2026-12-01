@@ -971,7 +971,10 @@ async function storeLead(cfg, leadInfo, phone, lastMsg) {
   }
   const sync = await clinic.forwardLead(cfg, lead);
   if (sync.attempted) lead.synced = sync.synced;
-  await leadstore.saveLead(cfg, lead, (l) => (l.src_id || l.phone) === phone && l.type === lead.type && lead.ts - l.ts < 21600000);
+  // The quiet chat row (_chatlead, "low") goes when the agent writes the real
+  // lead, however old it is, so the person is on the list once.
+  await leadstore.saveLead(cfg, lead, (l) => (l.src_id || l.phone) === phone && l.type === lead.type && (lead.ts - l.ts < 21600000 || !!l.low), 300);
+  if (cfg) await guard.kvCommand(cfg, ["SET", `chatlead:${phone}`, "1", "EX", String(30 * 86400)]).catch(() => {});
   // Confirmed slot with a machine-readable time → appointment-reminder queue.
   // cron-digest (9AM IST) sends the same-day template reminder, cron-post the
   // ~2h-before nudge. Latest booking per patient wins (reschedules replace).
@@ -1022,6 +1025,25 @@ async function storeLead(cfg, leadInfo, phone, lastMsg) {
       }
     }
   } catch (e) {}
+  // A name given after the slot was held. On 30 Nov "Chandra sekhar" came a
+  // message after "Dec 2, 4:00 PM" and the desk's list still read "DJ POORNA
+  // (WhatsApp peru)". The upcoming slot with no name takes it (no LSET in our
+  // store, so the row is replaced; its reminder flags go with it).
+  if (cfg && !unnamed && !bookedNow) {
+    try {
+      const q = await guard.kvCommand(cfg, ["LRANGE", "appt:q", "0", "199"]);
+      for (const s of ((q && q.result) || [])) {
+        let a = null; try { a = JSON.parse(s); } catch (e) {}
+        if (!a || a.ph !== phone || a.name || !(Number(a.at) > Date.now())) continue;
+        const named = Object.assign({}, a, { name: lead.name.split(" ")[0] });
+        delete named.label;
+        await guard.kvCommand(cfg, ["LREM", "appt:q", "1", s]);
+        await guard.kvCommand(cfg, ["LPUSH", "appt:q", JSON.stringify(named)]);
+        console.log("wa: name added to the held slot", phone.slice(-4));
+        break;
+      }
+    } catch (e) { console.error("wa: appt name", e && e.message); }
+  }
   await notify.leadAlert(cfg, lead);
   return { bookedAt: bookedNow };
 }
@@ -1079,6 +1101,48 @@ function burstAround(rows, i) {
   for (let j = i - 1; j >= 0 && rows[j].dir === "in" && at - Number(rows[j].ts) <= 60000; j--) out.unshift(rows[j]);
   for (let j = i + 1; j < rows.length && rows[j].dir === "in" && Number(rows[j].ts) - at <= 60000; j++) out.push(rows[j]);
   return out;
+}
+// Voice notes sent one after another (30 Nov: three in four seconds got
+// three replies, each opening "Namaste… mee problem cheppandi"). Each note's
+// words are kept for a while; a note with a newer one behind it stays
+// quiet, and the last note's reply reads all of them. The words come in out
+// of order — a long note takes longer to hear — so the last one waits a
+// little for the earlier ones.
+const VOICE_LINE = /^\[🎤/;
+async function voiceBurst(cfg, phone, myTs, heard) {
+  await guard.kvCommand(cfg, ["SET", `wa:heard:${phone}:${myTs}`, String(heard).slice(0, 1000), "EX", "900"]).catch(() => {});
+  const rows = await threadRows(cfg, phone, 15);
+  const i = rows.findIndex((m) => m.dir === "in" && Number(m.ts) === Number(myTs));
+  if (i < 0) return {};
+  const burst = burstAround(rows, i).filter((m) => VOICE_LINE.test(String(m.text || "")));
+  if (burst.some((m) => Number(m.ts) > Number(myTs))) return { quiet: true };
+  const earlier = burst.filter((m) => Number(m.ts) < Number(myTs));
+  if (!earlier.length) return {};
+  const step = Number(process.env.WA_VOICE_STEP_MS == null ? 600 : process.env.WA_VOICE_STEP_MS);
+  const parts = [];
+  for (const m of earlier) {
+    let t = "";
+    for (let k = 0; k < 20 && !t; k++) {
+      const r = await guard.kvCommand(cfg, ["GET", `wa:heard:${phone}:${m.ts}`]).catch(() => ({}));
+      t = (r && r.result) || "";
+      if (!t) await new Promise((res) => setTimeout(res, step));
+    }
+    if (t) parts.push(t);
+  }
+  return parts.length ? { text: parts.concat([heard]).join("\n").slice(0, 1000) } : {};
+}
+async function newerVoice(cfg, phone, myTs) {
+  const rows = await threadRows(cfg, phone, 6);
+  return rows.some((m) => m.dir === "in" && Number(m.ts) > Number(myTs) && Number(m.ts) - Number(myTs) <= 60000 && VOICE_LINE.test(String(m.text || "")));
+}
+// Two photos at once got two analyses with two different scores (52 and 55,
+// 30 Nov). The first photo of a burst is answered; the ones right behind it
+// stay quiet.
+async function earlierPhoto(cfg, phone, myTs) {
+  const rows = await threadRows(cfg, phone, 15);
+  const i = rows.findIndex((m) => m.dir === "in" && Number(m.ts) === Number(myTs));
+  if (i < 0) return false;
+  return burstAround(rows, i).some((m) => Number(m.ts) < Number(myTs) && /^\[📷/.test(String(m.text || "")));
 }
 async function photoWords(cfg, phone, photoTs) {
   const rows = await threadRows(cfg, phone, 15);
@@ -1446,10 +1510,28 @@ module.exports = async (req, res) => {
     const tapped = /^(✅\s*)?vasta+nu$/i.test(raw); // button label (no emoji allowed by Meta) or typed
     if (tapped || /^(confirm|confirmed|yes)$/i.test(raw)) {
       const c = await confirmAppt(cfg, digits, !tapped);
+      // "Vastanu" tapped twice, 37 seconds apart (30 Nov), got the same
+      // confirmation card twice. The card goes once per slot per half hour.
+      if (c) {
+        const once = await guard.kvCommand(cfg, ["SET", `wa:cfcard:${digits}:${c.at}`, "1", "NX", "EX", "1800"]).catch(() => ({ result: "OK" }));
+        if (!(once && once.result)) return isMeta ? res.status(200).json({ ok: true, confirmedAgain: true }) : twiml(res, "");
+      }
       if (c) return respond(`✅ *Confirmed!* Thank you ${c.name || ""} 🙏\n\n📅 ${admin.fmtIst(c.at)}\n📍 DermaLuxe by Medicare, Rama Mahal, Kasturi Vari Street, Opp. Happy Mobiles, Eluru\n\nSee you! Emaina doubts unte ikkade adagandi 😊`);
     }
     if (/^(🔁\s*)?reschedule$/i.test(raw)) {
       text = "Naa appointment reschedule cheyali — next available slots chupinchu";
+      // Three patients tapped Reschedule on 30 Nov and none picked a new time;
+      // the desk only found out by reading the chats. The desk hears at once
+      // (once per patient per six hours), so a call can fix the time.
+      try {
+        const nx = await guard.kvCommand(cfg, ["SET", `ntf:resch:${digits}`, "1", "NX", "EX", "21600"]).catch(() => ({}));
+        const push = require("./_push.js");
+        if (nx && nx.result && push.enabled()) await push.notifyCap(cfg, "leads.view", {
+          title: `🔁 Reschedule — ${profileName || digits.slice(-4)}`,
+          body: `Kotta time inka cheppaledu — call chesi fix cheyandi · ${digits}`,
+          tab: "leads", data: { kind: "reschedule", phone: digits },
+        });
+      } catch (e) { console.error("push: reschedule", e && e.message); }
     }
     const rm = raw.match(/^[⭐👍😐]?\s*([1-5])(?:\s|$)/u);
     if (rm) {
@@ -1731,6 +1813,10 @@ module.exports = async (req, res) => {
         try {
           const gap = Number(process.env.WA_MERGE_MS == null ? 2500 : process.env.WA_MERGE_MS) + 500 - (Date.now() - loggedAt);
           if (gap > 0) await new Promise((r) => setTimeout(r, gap));
+          if (await earlierPhoto(cfg, digits, loggedAt)) {
+            console.log("wa: second photo of a burst — the first one's reply covers it", digits.slice(-4));
+            return res.status(200).json({ ok: true, merged: true, photoBurst: true });
+          }
           const pw = await photoWords(cfg, digits, loggedAt);
           if (pw.text) {
             if (!text || pw.text.indexOf(text) < 0) text = [text, pw.text].filter(Boolean).join("\n");
@@ -1751,6 +1837,14 @@ module.exports = async (req, res) => {
           return respond("Voice note vinipinchaledu 🙏 — dayachesi text type chesi pampandi.\n· వాయిస్ నోట్ వినిపించలేదు — దయచేసి టైప్ చేసి పంపండి.");
         }
         text = String(heard).slice(0, 1000).trim();
+        if (isMeta && cfg && loggedAt) {
+          const vb = await voiceBurst(cfg, digits, loggedAt, text).catch(() => ({}));
+          if (vb.quiet) {
+            console.log("wa: voice note with a newer one behind it — that one answers both", digits.slice(-4));
+            return res.status(200).json({ ok: true, merged: true, voiceBurst: true });
+          }
+          if (vb.text) text = vb.text;
+        }
       }
       out = await askClaude(hist, text, profileName, speak ? extraCtx + VOICE_CTX : extraCtx, ownerRules + abRule, fast ? { model: FAST_MODEL() } : undefined);
       if (speak) {
@@ -1869,6 +1963,20 @@ module.exports = async (req, res) => {
       }
     }
   } catch (e) {}
+  // "Hold chesanu" with no time in it is a promise with nothing behind it. On
+  // 30 Nov a patient who asked for "repu evening" was told "repu Tuesday
+  // evening first slot mee peruna hold chesanu" — no time was fixed, nothing
+  // reached the desk, and her old slot stayed. Such a sentence goes, and the
+  // patient is asked for the time instead.
+  try {
+    const sp = require("./_slotparse.js");
+    const r0 = String(out.reply || "");
+    if (sp.HELD.test(r0) && !(out.lead && out.lead.slot_ts) && !/\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b/i.test(r0)) {
+      const kept = r0.split(/(?<=[.!?🙏])\s+|\n+/).filter((s) => !sp.HELD.test(s)).join(" ").trim();
+      out.reply = (kept ? kept + "\n\n" : "") + "Exact time okati cheppandi andi — appude aa slot mee peru meeda hold chestanu 🙏";
+      console.log("wa: 'hold chesanu' with no time — asked for the time instead", digits.slice(-4));
+    }
+  } catch (e) {}
   if (out.lead && (out.lead.name || out.lead.slot_ts || out.lead.date || out.lead.slot)) {
     try {
       const st = await storeLead(cfg, Object.assign({}, out.lead, { profile: profileName }), digits, text);
@@ -1921,6 +2029,19 @@ module.exports = async (req, res) => {
         for (const to of team) await notify.teamSend(cfg, to, body).catch(() => {});
       }
     } catch (e) { console.error("wa: urgent alert", e && e.message); }
+  }
+  // The last look, right before it goes. The two checks above run before the
+  // price block and the booking writes, which take a second or more, and on
+  // 30 Nov "Back side velipothundhi", "Hair" and "Wednesday vasthanu" each
+  // landed in that gap — 1.6, 3.8 and 2.2 seconds before a reply that then
+  // went out anyway, followed by a second one. Whatever was booked above is
+  // kept; only the words wait for the newer message's reply.
+  if (isMeta && cfg && loggedAt && !imageId && !videoId && !docId) {
+    const newer = audioId ? await newerVoice(cfg, digits, loggedAt) : (!!text && await overtaken(cfg, digits, loggedAt));
+    if (newer) {
+      console.log("wa: reply dropped at the door — the patient wrote again", digits.slice(-4));
+      return res.status(200).json({ ok: true, merged: true, overtaken: true });
+    }
   }
   if (cfg) {
     hist.push({ u: text, a: out.reply });

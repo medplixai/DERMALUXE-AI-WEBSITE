@@ -44,7 +44,13 @@ const NOT_NOW = /\b(ippudu|ipudu|now|ee roju|ivala|evening|sayantram|saayantram|
 const DONT_RE = new RegExp(DONT, "i");
 const OUR_CALL = /ippudu call chestunnaru|call chesam|call chestam|call cheyyamantara|call chestaru/i;
 const refusesCall = (t, lastOut) => OUR_CALL.test(String(lastOut || "")) && DONT_RE.test(String(t || "")) && !NOT_NOW.test(String(t || ""));
-const asksToStop = (t) => { const s = String(t || ""); return OPT_OUT.test(s) || (NO_CONTACT.test(s) && !NOT_NOW.test(s.replace(/\bastamanam\b/gi, ""))); };
+// A plain no, in a short message (30 Nov): "I'm not interested" then
+// "Vadhu" was offered a slot, and "...google review istanu don't disturb me"
+// was answered kindly and left on the nudge list. "Not interested in
+// surgery, PRP chestara?" names the thing they don't want, so it is a
+// question about PRP, not a no to us.
+const PLAIN_NO = /\bnot\s+interest(ed)?\b(?!\s+in\s+\w)|\binterest\s+ledu\b|\bdon'?t\s+disturb\b|\bdisturb\s+(cheyakandi|cheyyakandi|cheyodd?h?u|cheyyodd?h?u|cheyakudadu|cheyakudadhu)\b/i;
+const asksToStop = (t) => { const s = String(t || ""); return OPT_OUT.test(s) || (NO_CONTACT.test(s) && !NOT_NOW.test(s.replace(/\bastamanam\b/gi, ""))) || (s.length <= 160 && PLAIN_NO.test(s)); };
 
 const norm = (s) => String(s || "").replace(/[\s*_~`]+/g, " ").replace(/[.!?,:;–-]+/g, "").trim().toLowerCase();
 function similar(a, b) {

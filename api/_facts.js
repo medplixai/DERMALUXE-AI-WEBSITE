@@ -256,7 +256,15 @@ function nowIstCtx() {
   const note = day === 0 ? " — Sunday: clinic CLOSED today; offer Monday or later"
     : day === 6 ? ` — "repu" is SUNDAY, clinic CLOSED; offer ${late ? "Monday" : "ivala (Saturday) or Monday"}`
     : late ? " — clinic closed for today (9 PM); offer repu or later" : "";
-  return `[Now: ${days[day]} ${d.getUTCDate()} ${mo[d.getUTCMonth()]}, ${h}:${min} ${ap} IST${note}] `;
+  // The days ahead, each with its weekday. On 30 Nov the agent wrote
+  // "Wednesday, 3 December" — 3 December 2026 is a Thursday, and the patient
+  // had to correct it. The model was given today's date and left to count.
+  const ahead = [];
+  for (let i = 1; i <= 7; i++) {
+    const x = new Date(d.getTime() + i * 86400000);
+    ahead.push(`${days[x.getUTCDay()].slice(0, 3)} ${x.getUTCDate()} ${mo[x.getUTCMonth()]}${x.getUTCDay() === 0 ? " (closed)" : ""}`);
+  }
+  return `[Now: ${days[day]} ${d.getUTCDate()} ${mo[d.getUTCMonth()]}, ${h}:${min} ${ap} IST${note}. Next days: ${ahead.join(", ")} — always take the weekday from this list] `;
 }
 
 module.exports = { nowIstCtx, clinicFacts, photoRules, FALLBACK_REPLY, salvageReply };
