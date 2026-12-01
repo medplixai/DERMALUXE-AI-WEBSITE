@@ -544,6 +544,9 @@ module.exports = async (req, res) => {
   let assigned = 0, overdue = null;
   try { assigned = (await require("./_queue.js").assign(cfg, { max: 20 })).assigned; } catch (e) { console.error("cron: assign", e && e.message); }
   try { overdue = await require("./_queue.js").alertOverdue(cfg); } catch (e) { console.error("cron: call alerts", e && e.message); }
+  // ---- have the ads stopped bringing chats? (balance run out, 27 Nov) ------
+  let adQuiet = null;
+  try { adQuiet = await require("./_adwatch.js").run(cfg); } catch (e) { console.error("cron: ad watch", e && e.message); }
 
   // ---- grade the leads that came in before any of this existed -------------
   let backfilled = 0;
@@ -719,5 +722,5 @@ module.exports = async (req, res) => {
   const took = Date.now() - STARTED;
   console.log(`cron-followup ${took}ms hour=${istHour}${skipped.length ? " skipped=" + skipped.join(",") : ""}` +
     ` sent=${sent} early=${early} acad=${acad ? acad.rung1 + acad.rung3 + acad.rung7 : 0} reengaged=${reengaged} recovered=${recovered} backfilled=${backfilled} lowered=${lowered} regraded=${regraded} noans=${noansSent} hi=${hiNudged} chatleads=${chatLeads}`);
-  return res.status(200).json({ ok: true, health, ms: took, skipped, acad, checked, sent, confirmNags, slaNags, day3, day7, day21, confirmAsked, visited, rated, visit7, visit30, recalls, cycled, briefed, reminded, closing, callNags, recovered, reviewed, backfilled, lowered, regraded, noansSent, hiNudged, chatLeads, early, reengaged, rescued, assigned, overdue, photosMoved, comments, igNudge, swept });
+  return res.status(200).json({ ok: true, health, ms: took, skipped, acad, checked, sent, confirmNags, slaNags, day3, day7, day21, confirmAsked, visited, rated, visit7, visit30, recalls, cycled, briefed, reminded, closing, callNags, recovered, reviewed, backfilled, lowered, regraded, noansSent, hiNudged, chatLeads, early, reengaged, rescued, assigned, overdue, photosMoved, comments, igNudge, swept, adQuiet });
 };

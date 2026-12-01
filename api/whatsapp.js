@@ -1325,6 +1325,8 @@ module.exports = async (req, res) => {
         thumb: String(R.thumbnail_url || R.image_url || "").slice(0, 2000) };
       if (rph.length === 10 && ref.ad) {
         await guard.kvCommand(cfg, ["SET", `ad:ref:${rph}`, JSON.stringify(ref), "EX", String(30 * 86400)]).catch(() => {});
+        // The last chat from a paid ad: _adwatch tells the owner when these stop.
+        if (ref.src === "ad") await guard.kvCommand(cfg, ["SET", "ad:last", String(ref.ts), "EX", String(30 * 86400)]).catch(() => {});
         // The ad already told us the concern: the grade starts from it, and the
         // agent will not ask it again.
         const c = adConcern(ref.headline);
