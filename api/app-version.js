@@ -4,13 +4,13 @@
 // Public on purpose: it carries a version number and a download link, nothing
 // else, and the app has to reach it before anyone has logged in.
 const LATEST = {
-  version: "1.76.0",
-  versionCode: 86,
+  version: "1.77.0",
+  versionCode: 87,
   // Below this, the app is too old to trust — it nags until they update.
   minVersionCode: 6,
   url: "https://www.dermaluxe.ai/assets/app/DermaLuxe-Staff.apk",
   page: "https://www.dermaluxe.ai/staff-app.html",
-  notes: "Kotha: ❌ WhatsApp cheraledu badge — patient ki mana message vellakapothe Leads card lo, Inbox lo red ga kanipistundi, kaaranam (Meta billing / 24 gantala window) tho. 🔁 Malli pampu okka tap — window open aite ade message, lekapothe template. Message cherina ventane badge potundi. 1.75 lo vachinavi anni idi lo unnayi.",
+  notes: "Kotha: 💳 Students lo prathi payment kanipistundi — tappu entry ni owner ✖ cancel cheyochu (reason tho, record lo untundi). Fee kante ekkuva payment teesukodu. Discount % lo kuda (10%). Skin/Hair 15 rojulu, Skin+Hair 30 rojulu. Inbox lo full date, Ee roju / Ninna / Ee vaaram / date filter, chat text peddaga. Leads search box lo number automatic ga raadu. AI tho chat chesina andaru Leads 'Anni' lo.",
 };
 
 module.exports = async (req, res) => {

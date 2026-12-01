@@ -67,8 +67,8 @@ const is = (got, want, what) => { const ok = JSON.stringify(got) === JSON.string
   is([realStaff.can({ role: "reception" }, "academy.money"), realStaff.can({ role: "reception" }, "academy.certify"), realStaff.can({ role: "reception" }, "academy.delete")], [true, false, false],
      "reception can record an academy payment — but still not certify or delete a student");
   h.as(realStaff.capsOf("reception"));   // exactly the reception role's powers
-  const paid = await A({ a: "pay" }, { a: "pay", id, amount: 45000, ref: "UPI" });
-  is([paid.code, (paid.body.student || {}).paid], [200, 54999], "with that power the payment goes on the student's record");
+  const paid = await A({ a: "pay" }, { a: "pay", id, amount: 40000, ref: "UPI" });
+  is([paid.code, (paid.body.student || {}).paid], [200, 49999], "with that power the payment goes on the student's record");
   h.as(["*"]);
 
   h.as(["academy.view"]);

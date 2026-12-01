@@ -40,9 +40,13 @@ const cfg = { kind: "pg" };
 
   console.log("\n  — not a lead, or not ours to list —");
   await chat("9876500803", { intent: "considering" }, "Hi");
-  is((await C.ensure(cfg, "9876500803", {})).saved, undefined, "no problem said yet — not a lead");
+  // Every chat is on the list since 30 Nov (desk PDF, point 3) — but one
+  // with no problem said is a quiet row: no alert, off the call lists.
+  const q3 = await C.ensure(cfg, "9876500803", {});
+  is([q3.saved, q3.lead && q3.lead.low, q3.lead && q3.lead.heat], [true, true, "cold"], "no problem said yet — on the list as a quiet row, not a lead to call");
   await chat("9876500804", { problem: "Pimples", intent: "not_interested" }, "Vaddu andi");
-  is((await C.ensure(cfg, "9876500804", {})).saved, undefined, "a \"vaddu\" is not listed");
+  const q4 = await C.ensure(cfg, "9876500804", {});
+  is([q4.saved, q4.lead && q4.lead.low], [true, true], "a \"vaddu\" is listed only as a quiet row");
   await chat("9876500805", { problem: "Dark spots", intent: "book_now", urgency: "this_week", village: "Eluru" }, "Repu vastanu");
   h.run(["SADD", "optout", "9876500805"]);
   is((await C.ensure(cfg, "9876500805", {})).saved, undefined, "a STOP is not listed");

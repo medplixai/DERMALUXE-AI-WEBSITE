@@ -431,6 +431,7 @@ module.exports = async (req, res) => {
       students.push({ id: s.id, name: s.name, phone: s.phone, course: s.course, duration: s.duration, status: s.status, statusReason: s.statusReason || "", statusBy: s.statusBy || "", statusAt: s.statusAt || 0,
         fee: s.fee, paid: s.paid, feeList: s.feeList, discount: s.discount || 0, attSum: attOf(s), batch: s.batch, created: s.created, onboarded: s.onboarded, startISO: s.startISO,
         certNo: s.certNo, grade: s.grade, docsPending: !!s.docsPending, notes: (s.notes || []).slice(0, 3),
+        payments: (s.payments || []).map((p, i) => ({ i, amount: p.amount, mode: p.mode, ref: p.ref, ts: p.ts, by: p.by, voided: p.voided || null })),
         progress: progressOf(s) });
     }
     return json(res, 200, { ok: true, students, batch: docs.BATCH, courses: docs.COURSES });
@@ -466,7 +467,7 @@ module.exports = async (req, res) => {
     await guard.kvCommand(cfg, ["LPUSH", LIST, id]);
     const url = `${BASE}/academy-join.html?t=${linkToken(id)}`;
     const bal = Math.max(0, s.fee - s.paid);
-    await waSend(cfg, s, `🎓 *Welcome to DermaLuxe Academy!*\n\n${name} garu, mee seat ${docs.COURSES[cKey].name} (${s.duration}) ki reserve ayindi ✅\n🆔 Student ID: *${id}*\n🗓 Batch ${docs.BATCH.no} — starts *${docs.BATCH.start}*\n💰 Paid ₹${s.paid.toLocaleString("en-IN")} · Balance ₹${bal.toLocaleString("en-IN")} (course starting roju)\n\n📝 *Onboarding form fill cheyandi* (2 nimishalu):\n${url}\n\nForm submit chesaka receipt, admission form, ID card anni ikkade vastayi 📄`,
+    await waSend(cfg, s, `🎓 *Welcome to DermaLuxe Academy!*\n\n${name} garu, mee seat ${docs.COURSES[cKey].name} (${cKey === "both" ? 30 : 15} rojulu) ki reserve ayindi ✅\n🆔 Student ID: *${id}*\n🗓 Batch ${docs.BATCH.no} — starts *${docs.BATCH.start}*\n💰 Paid ₹${s.paid.toLocaleString("en-IN")} · Balance ₹${bal.toLocaleString("en-IN")} (course starting roju)\n\n📝 *Onboarding form fill cheyandi* (2 nimishalu):\n${url}\n\nForm submit chesaka receipt, admission form, ID card anni ikkade vastayi 📄`,
       `Mee academy seat confirm ayindi (ID ${id}). Onboarding form fill cheyandi.`,
       { name: "academy_welcome", params: [name.split(" ")[0], id, c.name, docs.BATCH.start], urlSuffix: linkToken(id) });
     if (s.paid > 0) {
@@ -490,6 +491,14 @@ module.exports = async (req, res) => {
       const bad = applyDiscount(trial, disc, me, b.reason);
       if (bad) return json(res, 400, { error: bad });
       applyDiscount(s, disc, me, b.reason);
+    }
+    // More than is owed is refused. On 19 Nov three payments (₹47,500 +
+    // ₹9,999 + ₹47,500) were entered against a student who had already paid
+    // ₹47,500 of ₹49,999, and her card read "Paid ₹1,52,499" (desk PDF, 30
+    // Nov, point 2). A mistaken entry is undone with "void", not by more.
+    if (amt > 0 && Number(s.paid || 0) + amt > Number(s.fee || 0)) {
+      const left = Math.max(0, Number(s.fee || 0) - Number(s.paid || 0));
+      return json(res, 400, { error: left ? `Balance ₹${left.toLocaleString("en-IN")} matrame undi — ₹${amt.toLocaleString("en-IN")} fee kante ekkuva` : "Fee motham already kattesaru — inka payment record cheyyalemu" });
     }
     if (amt > 0) {
       s.paid = Number(s.paid || 0) + amt; s.paidOn = Date.now(); s.payMode = String(b.mode || s.payMode || "UPI"); s.payRef = String(b.ref || "").slice(0, 40);
@@ -527,6 +536,25 @@ module.exports = async (req, res) => {
       warn = "Payment record ayindi ✅ kani receipt generate avvaledu — 'Resend docs' tho malli try cheyandi.";
     }
     return json(res, 200, { ok: true, student: withProgress(s), receipt, warn });
+  }
+  // A payment entered by mistake (desk PDF, 30 Nov, points 2 and 4). Only
+  // the owner can undo one, with a reason. Nothing is deleted: the entry
+  // stays in the student's record marked void, with who and why, and the
+  // same goes into the team audit — the house rule for money.
+  if (a === "void") {
+    if (me.role !== "owner") return json(res, 403, { error: "Payment cancel cheyyagaligedi owner matrame" });
+    const i = Number(b.idx), why = String(b.reason || "").trim().slice(0, 120);
+    const p = Array.isArray(s.payments) && Number.isInteger(i) ? s.payments[i] : null;
+    if (!p) return json(res, 404, { error: "Aa payment entry ledu" });
+    if (p.voided) return json(res, 400, { error: "Aa entry already cancel chesaru" });
+    if (!why) return json(res, 400, { error: "Enduku cancel chestunnaro cheppandi" });
+    p.voided = { by: me.name, ts: Date.now(), why };
+    s.paid = Math.max(0, Number(s.paid || 0) - (Number(p.amount) || 0));
+    s.feeCleared = Number(s.fee || 0) > 0 && s.paid >= Number(s.fee || 0);
+    await putSt(cfg, s);
+    await guard.kvCommand(cfg, ["LPUSH", "staff:audit", JSON.stringify({ ts: Date.now(), by: me.name, phone: me.phone, what: `Academy: ${s.name} (${s.id}) payment ₹${Number(p.amount || 0).toLocaleString("en-IN")} cancel — ${why}`.slice(0, 200) })]).catch(() => {});
+    await guard.kvCommand(cfg, ["LTRIM", "staff:audit", "0", "199"]).catch(() => {});
+    return json(res, 200, { ok: true, student: withProgress(s) });
   }
   if (a === "send") {
     const ALLOW = ["receipt", "admission", "idcard", "certificate"];

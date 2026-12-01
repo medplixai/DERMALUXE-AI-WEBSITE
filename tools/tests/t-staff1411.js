@@ -34,7 +34,7 @@ const html = fs.readFileSync(path.join(API, "..", "staff.html"), "utf8");
   console.log("\n  — the screen —");
   for (const [re, what] of [
     [/if \(last && last >= dayStartMs\(\)\) return "";\s*\n\s*if \(l\.outcome === "followup"\)/, "a lead called today is off the call list before the follow-up and not-answering rules (14 Nov, point 1)"],
-    [/function todayPending\(l, t0\) \{ return \(l\.ts \|\| 0\) >= t0 && !!l\.phone && l\.status === "new" && !l\.outcome && !l\.lastCall; \}/, "\"Leads today\" is today's untouched leads with a number (14 Nov, points 3 & 4)"],
+    [/function todayPending\(l, t0\) \{ return \(l\.ts \|\| 0\) >= t0 && !!l\.phone && l\.status === "new" && !l\.outcome && !l\.lastCall && !l\.low; \}/, "\"Leads today\" is today's untouched leads with a number (14 Nov, points 3 & 4)"],
     [/id="fDate"/, "a calendar for one day's leads (14 Nov, point 2)"],
     [/Upcoming follow-up/, "an upcoming follow-up is called that (14 Nov, point 9)"],
     [/function nameKey\(l\)/, "two people on one number are two cards (14 Nov, point 1)"],

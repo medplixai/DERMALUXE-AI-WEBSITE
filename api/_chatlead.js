@@ -16,7 +16,15 @@
 // used to greet them. Left alone: a STOP, a job seeker, an Academy student,
 // the owners, and anybody already on the list in the last 30 days.
 //
-// KV: chatlead:<phone> — this phone is on the list, or was put there (30 days).
+// Every other chat goes on the list too (desk PDF, 30 Nov, point 3: "AI tho
+// chat chesina leads all leads lo chupinchadam ledu"), as a quiet row: its
+// grade shown, "low" set, and kept out of Ee roju, Ippude call, Waiting and
+// Book kaanivi, so a "Hi" does not fill the desk's call list. The desk is not
+// alerted for it. When the chat later becomes an A or B it is written again
+// as a full lead, which replaces the quiet row and keeps any desk notes.
+//
+// KV: chatlead:<phone> — "1": on the list as a lead; "low": on it as a quiet
+// row (30 days).
 const guard = require("./_guard.js");
 const qualify = require("./_qualify.js");
 const leadstore = require("./_leadstore.js");
@@ -25,13 +33,14 @@ const GOOD = new Set(["A", "B"]);
 const KEEP_S = 30 * 86400;
 const ten = (p) => String(p || "").replace(/\D/g, "").slice(-10);
 
-// The row the desk sees, from the grading record. Null when it is not a lead yet.
+const isGood = (rec) => !!(rec && GOOD.has(rec.grade) && rec.facts && String(rec.facts.problem || "").trim());
+// The row the desk sees, from the grading record. A chat that is not an A or
+// B with a known problem is a quiet row (low).
 function fromQual(rec, phone, o) {
   const opts = o || {};
-  if (!rec || !GOOD.has(rec.grade)) return null;
-  const f = rec.facts || {};
-  const problem = String(f.problem || "").trim();
-  if (!problem) return null;
+  const low = !isGood(rec);
+  const f = (rec && rec.facts) || {};
+  const problem = String(f.problem || "").trim() || "WhatsApp chat — concern inka cheppaledu";
   const name = String(f.name || "").trim().slice(0, 80);
   const label = name || (opts.profile ? `${String(opts.profile).slice(0, 40)} (WhatsApp peru)` : "(peru cheppaledu)");
   const lead = {
@@ -46,13 +55,14 @@ function fromQual(rec, phone, o) {
     skin_score: null, hair_score: null, skin_age: null, skin_type: "",
     treatments: [],
     page: "whatsapp-agent",
-    heat: rec.grade === "A" ? "hot" : "warm",
+    heat: low ? "cold" : rec.grade === "A" ? "hot" : "warm",
     lang: "",
     call_prep: [f.prefers ? `Eppudu: ${f.prefers}` : "", f.asked_price ? "Price adigaru" : ""].filter(Boolean).join(" · ").slice(0, 220),
     src_id: phone,
     from_chat: true,
   };
-  return Object.assign(lead, qualify.stamp(rec));
+  if (low) lead.low = true;
+  return rec ? Object.assign(lead, qualify.stamp(rec)) : lead;
 }
 
 async function onList(cfg, phone) {
@@ -71,14 +81,15 @@ async function ensure(cfg, phoneIn, opts) {
   const phone = ten(phoneIn);
   if (!cfg || phone.length !== 10) return {};
   const mark = await guard.kvCommand(cfg, ["GET", `chatlead:${phone}`]).catch(() => ({}));
-  if (mark && mark.result) return { had: true };
   const rec = await qualify.read(cfg, phone).catch(() => null);
-  if (!rec || !GOOD.has(rec.grade) || !(rec.facts && rec.facts.problem)) return {};
+  const good = isGood(rec);
+  if (mark && mark.result && (mark.result !== "low" || !good)) return { had: true };
+  const upgrade = !!(mark && mark.result === "low");
   if (guard.ownerPhones().includes(phone)) return {};
   if (await guard.setHas(cfg, "optout", phone).catch(() => false)) return {};
   const [hrS, hrSt, acad] = await Promise.all(["hr:s:", "hr:st:", "acad:ph:"].map((k) => guard.kvCommand(cfg, ["GET", k + phone]).catch(() => ({}))));
   if ((hrS && hrS.result) || (hrSt && hrSt.result) || (acad && acad.result)) return {};
-  if (await onList(cfg, phone)) {
+  if (!upgrade && await onList(cfg, phone)) {
     await guard.kvCommand(cfg, ["SET", `chatlead:${phone}`, "1", "EX", String(KEEP_S)]).catch(() => {});
     return { had: true };
   }
@@ -93,12 +104,15 @@ async function ensure(cfg, phoneIn, opts) {
       if (ref.body) lead.ad_body = ref.body; if (ref.url) lead.ad_url = ref.url; if (ref.thumb) lead.ad_thumb = ref.thumb;
     }
   } catch (e) {}
-  const nx = await guard.kvCommand(cfg, ["SET", `chatlead:${phone}`, "1", "NX", "EX", String(KEEP_S)]).catch(() => ({}));
+  const nx = upgrade
+    ? await guard.kvCommand(cfg, ["SET", `chatlead:${phone}`, "1", "EX", String(KEEP_S)]).catch(() => ({}))
+    : await guard.kvCommand(cfg, ["SET", `chatlead:${phone}`, lead.low ? "low" : "1", "NX", "EX", String(KEEP_S)]).catch(() => ({}));
   if (!(nx && nx.result)) return { had: true };
-  try { const sync = await require("./_clinic.js").forwardLead(cfg, lead); if (sync && sync.attempted) lead.synced = sync.synced; } catch (e) {}
-  const saved = await leadstore.saveLead(cfg, lead, (l) => ten(l.src_id || l.phone) === phone && l.type === lead.type && lead.ts - l.ts < 21600000);
+  if (!lead.low) { try { const sync = await require("./_clinic.js").forwardLead(cfg, lead); if (sync && sync.attempted) lead.synced = sync.synced; } catch (e) {} }
+  // The quiet row this chat had is replaced by the lead it became.
+  const saved = await leadstore.saveLead(cfg, lead, (l) => ten(l.src_id || l.phone) === phone && l.type === lead.type && (lead.ts - l.ts < 21600000 || (upgrade && l.low)), upgrade ? 300 : undefined);
   if (!saved) { await guard.kvCommand(cfg, ["DEL", `chatlead:${phone}`]).catch(() => {}); return {}; }
-  if (o.alert) await require("./_notify.js").leadAlert(cfg, lead).catch(() => {});
+  if (o.alert && !lead.low) await require("./_notify.js").leadAlert(cfg, lead).catch(() => {});
   return { saved: true, lead };
 }
 

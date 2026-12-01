@@ -183,7 +183,7 @@ const clear = () => { sent.length = 0; h.sent.length = 0; };
   is(h.sent.some((s) => s[0] === "lead"), true, "and the team is alerted");
   claude.push({ reply: "Ok", lead: { name: "", concern: "x" } });
   await say("9876500007", "just asking");
-  is(leads().filter((l) => l.phone === "9876500007").length, 0, "no name, no lead");
+  is(leads().filter((l) => l.phone === "9876500007" && !l.low).length, 0, "no name, no lead for the desk (only the quiet chat row)");
 
   console.log("\n  — the patient writes again after the desk has worked the lead —");
   // The desk called and marked it, and wrote a note. The lead is keyed by
@@ -271,7 +271,7 @@ const clear = () => { sent.length = 0; h.sent.length = 0; };
   is(h.run(["GET", "wa:p:9876500013"]), null, "and the WhatsApp profile name is never remembered as their own");
   claude.push({ reply: "Mee concern enti?", lead: { name: "", concern: "Hair fall" } });
   await say("9876500014", "hi");
-  is(h.run(["LRANGE", "dl_leads", "0", "-1"]).map((x) => JSON.parse(x)).filter((x) => x.phone === "9876500014").length, 0, "with no name and no slot, it is not a lead yet");
+  is(h.run(["LRANGE", "dl_leads", "0", "-1"]).map((x) => JSON.parse(x)).filter((x) => x.phone === "9876500014" && !x.low).length, 0, "with no name and no slot, it is not a lead yet (only the quiet chat row)");
 
   // 9 Nov: 10 of 40 chats stopped at the first reply, which asked which
   // language the patient wanted. The first reply now asks about the concern.
