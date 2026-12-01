@@ -379,12 +379,14 @@ async function leadPage(cfg, offset, count) {
       base.goal = require("./_goal.js").goalFor({ concern: l.concern || f.problem || "", type: l.type, km: rec ? rec.km : null, intent: f.intent,
         status, outcome: base.outcome, booked: status === "booked", name: l.name, slot: l.slot || l.date });
     } catch (e) {}
-    const touched = Number(stTs[k] || 0) || (n.length ? Math.max(...n.map((x) => Number(x.ts) || 0)) : 0);
+    // The heads-up note a Call tap writes is not the desk doing anything (_notes.js).
+    const rn = require("./_notes.js").real(n);
+    const touched = Number(stTs[k] || 0) || (rn.length ? Math.max(...rn.map((x) => Number(x.ts) || 0)) : 0);
     if (status === "new" && !touched && !social) base.waiting = Math.max(0, Date.now() - Number(l.ts || 0));
     // The last time anybody on the desk did anything with it — a call, a note,
     // a stage change. A lead someone wrote a note on was still "never called"
     // and came back on the call list every morning (8 Nov, point 1).
-    const lastTouch = Math.max(Number(stTs[k] || 0), n.length ? Math.max(...n.map((x) => Number(x.ts) || 0)) : 0);
+    const lastTouch = Math.max(Number(stTs[k] || 0), rn.length ? Math.max(...rn.map((x) => Number(x.ts) || 0)) : 0);
     if (lastTouch) base.touched = lastTouch;
     return base;
   });
@@ -1025,7 +1027,7 @@ module.exports = async (req, res) => {
     if (key) {
       const cur = await guard.kvCommand(cfg, ["HGET", NOTES, key]).catch(() => ({}));
       let list = []; try { list = JSON.parse((cur && cur.result) || "[]"); } catch (e) { list = []; }
-      list.unshift({ ts: Date.now(), by: me.name, text: "📲 Call heads-up WhatsApp vellindi" });
+      list.unshift({ ts: Date.now(), by: me.name, text: "📲 Call heads-up WhatsApp vellindi", auto: true });
       list.sort((x, y) => (y.ts || 0) - (x.ts || 0));
       await guard.kvCommand(cfg, ["HSET", NOTES, key, JSON.stringify(list.slice(0, 30))]).catch(() => {});
     }

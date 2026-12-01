@@ -2107,11 +2107,14 @@
     // have their own group so nothing is lost (owner, 7 Nov: every enquiry
     // reaches the desk) without sitting in Waiting as if the desk were late.
     function igOnly(l) { return !l.phone && (l.status === "new" || l.status === "contacted") && (src(l) === "instagram" || src(l) === "facebook"); }
+    // A note a person wrote. The "Call heads-up WhatsApp vellindi" line a Call
+    // tap writes is not one: a single tap took the lead off Waiting (1 Dec, point 2).
+    function hasNote(l) { return (l.notes || []).some(function (n) { return !(n && (n.auto || /heads-up WhatsApp vellindi/i.test(String(n.text || "")))); }); }
     // Nobody has touched this one yet.
     function untouched(l) {
-      return l.status === "new" && !(l.notes && l.notes.length) && !/^\s*academy/i.test(String(l.concern || "")) && !igOnly(l) && !l.low;
+      return l.status === "new" && !hasNote(l) && !/^\s*academy/i.test(String(l.concern || "")) && !igOnly(l) && !l.low;
     }
-    function untouchedAcad(l) { return l.status === "new" && !(l.notes && l.notes.length) && !igOnly(l); }
+    function untouchedAcad(l) { return l.status === "new" && !hasNote(l) && !igOnly(l); }
     var callShowAll = false;
     // Cards are drawn forty at a time: drawing all 170 on every tap and every
     // letter typed was most of a second on the desk's phones (8 Nov).

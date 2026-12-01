@@ -109,6 +109,13 @@ const post = (a, b) => call({ a }, Object.assign({ a }, b), OWNER);
   is([/^Lakshmi garu/.test(hd[2] || ""), /Owner/.test(hd[2] || ""), /\(📞 99591 34666\) nunchi Owner ippudu call chestunnaru/.test(hd[2] || ""), /\d{5} \d{5} nunchi call/.test(hd[2] || "") && !/99591 34666\) nunchi/.test(hd[2] || ""), /teliyani number ayina lift/.test(hd[2] || "")], [true, true, true, false, true],
     "addressed by first name, naming who is calling, the clinic by its public number (not the handset's), and asking them to lift an unknown number");
   is((JSON.parse(h.run(["HGET", "dl_notes", k2]) || "[]")[0] || {}).text, "📲 Call heads-up WhatsApp vellindi", "and the lead card says it went");
+  // 1 Dec, point 2: one Call tap made the lead vanish — the heads-up note
+  // counted as the desk having dealt with it.
+  const lk2 = ((await call({ a: "data" }, null, OWNER)).body.leads || []).find((x) => x.key === k2) || {};
+  is([lk2.touched, lk2.waiting > 0, lk2.lastCall, lk2.notes.length], [undefined, true, undefined, 1], "but a Call tap alone is not the desk dealing with the lead: it stays on the lists, its waiting clock still running, the heads-up note still on the card");
+  const html = require("fs").readFileSync(path.join(process.env.DL_API, "..", "staff.html"), "utf8");
+  const hasNote = eval("(" + html.match(/function hasNote\(l\) \{[^\n]*\}/)[0] + ")");
+  is([hasNote(lk2), hasNote({ notes: [{ text: "Call — ettaledu" }] })], [false, true], "on the screen too: Waiting keeps it until a real note or a call result");
   h.sent.length = 0;
   const c2 = await post("call-notice", { phone: "9876500601", name: "Lakshmi Devi", key: k2 });
   is([c2.body.sent, c2.body.why, h.sent.length], [false, "recent", 0], "a second tap inside two hours sends nothing more");

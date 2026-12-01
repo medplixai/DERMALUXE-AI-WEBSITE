@@ -120,7 +120,7 @@ async function teamDay(cfg, day) {
     const when = Number(oat[k] || 0);
     if (istDay(when) === d) s.assigned++;
     const touchedTs = Number(stTs[k] || 0);
-    const noteList = parse(notes[k] || "[]", []) || [];
+    const noteList = require("./_notes.js").real(parse(notes[k] || "[]", []) || []);
     const touched = (touchedTs && stBy[k] === who) || noteList.some((n) => istDay(n.ts) === d);
     if (["booked", "visited"].includes(st) && istDay(touchedTs) === d) s.booked++;
     if (touched && istDay(touchedTs || (noteList[0] || {}).ts) === d) s.called++;

@@ -192,7 +192,7 @@ module.exports = async (req, res) => {
         guard.kvCommand(cfg, ["HGETALL", "dl_status_ts"]).then((r) => guard.hashOf(r.result) || {}).catch(() => ({})),
         guard.kvCommand(cfg, ["HGETALL", "dl_notes"]).then((r) => guard.hashOf(r.result) || {}).catch(() => ({})),
       ]);
-      const touched = (k) => !!stTs[k] || (!!notesH[k] && notesH[k] !== "[]");
+      const touched = (k) => { if (stTs[k]) return true; try { return require("./_notes.js").real(JSON.parse(notesH[k] || "[]")).length > 0; } catch (e) { return false; } };
       const late = [];
       for (const raw of (lr.result || [])) {
         let l; try { l = JSON.parse(raw); } catch (e) { continue; }
