@@ -59,6 +59,7 @@ const t0 = Date.parse(istDay(NOW) + "T00:00:00+05:30");
   is(t.unmarked && t.unmarked.n, 1, "the slot three hours past that nobody marked");
   is(t.retry && t.retry.n, 1, "the lead who did not pick up, to try again");
   is(out.todo[0].key, "confirm", "the confirm calls come first: they cost the most to leave");
+  is(out.todo.findIndex((x) => x.key === "confirm") < out.todo.findIndex((x) => x.key === "retry"), true, "however many no-answers there are, the confirm calls stay above them");
 
   console.log("\n  — where it leaks —");
   is(out.confirmEffect, { confirmed: 1, confirmedCame: 1, unconfirmed: 6, unconfirmedCame: 1 }, "agent slots of three weeks, by whether the desk called");

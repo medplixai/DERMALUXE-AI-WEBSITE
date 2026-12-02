@@ -161,7 +161,10 @@ async function build(cfg, nowMs) {
 
   // ---- 3. what to do now ----------------------------------------------------
   const todo = [];
-  const add = (key, n, text, why, tab, weight, list) => { if (n > 0) todo.push({ key, n, text, why, tab, weight: weight * n, list: (list || []).slice(0, 5) }); };
+  // Ranked by what each kind of item costs to leave, not by how many there
+  // are: on 2 Dec 52 no-answers sat above 11 slots waiting for their confirm
+  // call, because the weight was multiplied by the count.
+  const add = (key, n, text, why, tab, weight, list) => { if (n > 0) todo.push({ key, n, text, why, tab, weight, list: (list || []).slice(0, 5) }); };
   const nm = (x) => String(x.name || x.label || "Patient").replace(/\s*\(WhatsApp peru\)/i, "").slice(0, 28);
   const when = (ts) => new Date(ts).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", hour: "numeric", minute: "2-digit" });
 
@@ -245,7 +248,7 @@ async function build(cfg, nowMs) {
   if (ok || bad) health.push({ level: bad > Math.max(3, ok * 0.1) ? "warn" : "ok", text: `Ivala WhatsApp: ${ok} cherayi${bad ? `, ${bad} cheraledu` : ""}` });
   if (health.some((x) => x.level === "bad")) todo.push({ key: "health", n: 1, text: "System lo samasya — kinda 'System' chudandi", why: health.filter((x) => x.level === "bad").map((x) => x.text).join(" · "), tab: "", weight: 100, list: [] });
 
-  todo.sort((a, b) => b.weight - a.weight);
+  todo.sort((a, b) => b.weight - a.weight || b.n - a.n);
 
   // ---- ads, by the ad that brought them (14 days) ---------------------------
   // One row per post: the same Instagram post boosted twice is two ads to
