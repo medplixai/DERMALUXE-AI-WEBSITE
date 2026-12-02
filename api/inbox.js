@@ -119,6 +119,7 @@ module.exports = async (req, res) => {
     // in it since anybody on the desk last opened it.
     try {
       const ph = rows.map((t) => t.phone);
+      const since2 = Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(now)) + "T00:00:00+05:30") - 86400000;
       const [rd, sums] = await Promise.all([
         guard.kvCommand(cfg, ["MGET"].concat(ph.map((p) => `ib:rd:${p}`))).catch(() => ({})),
         require("./_chatsum.js").readMany(cfg, ph),
@@ -127,7 +128,10 @@ module.exports = async (req, res) => {
         let r = null; try { r = JSON.parse((((rd && rd.result) || [])[i]) || "null"); } catch (e) {}
         if (r) t.readBy = r;
         const s = sums[ten(t.phone)]; if (s) { t.sum = s.line; t.sumOld = s.upTo < Number(t.ts); }
-        t.toRead = t.lastBy === "ai" && Number(t.lastOut || 0) > 0 && (!r || Number(r.ts) < Number(t.lastOut));
+        // Today's and yesterday's only: on the first morning every chat the
+        // agent had ever ended was "to read" — 56 of them, most of them weeks
+        // old and long settled.
+        t.toRead = t.lastBy === "ai" && Number(t.lastOut || 0) >= since2 && (!r || Number(r.ts) < Number(t.lastOut));
       });
     } catch (e) { console.error("inbox: reads", e && e.message); }
     counts.toRead = rows.filter((t) => t.toRead && t.bucket !== "quiet").length;
