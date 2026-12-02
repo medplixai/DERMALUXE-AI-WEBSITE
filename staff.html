@@ -6787,6 +6787,30 @@
 
     setInterval(function () { if (state.data) paintNet(); if (tok && readQueue().length && navigator.onLine !== false) flushQueue(); }, 45000);
 
+    // The leads went stale on an open screen (2 Dec: "app lo leads sarigga
+    // kanipinchadam ledhu" — the desk computer said "Updated 8 h ago · Leads
+    // today 0" while leads were coming in). Nothing reloaded the data except
+    // the ↻ button, a push, or the phone app coming back to the front. Now it
+    // reloads quietly every three minutes while the screen is in view, and
+    // at once when somebody comes back to it after two minutes away — never
+    // while they are typing or have a sheet open, so nothing they wrote is lost.
+    var autoAway = 0;
+    function autoRefresh() {
+      if (!tok || locked || document.hidden || !state.data || navigator.onLine === false) return;
+      var ae = document.activeElement, tag = ae && ae.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (ae && ae.isContentEditable)) return;
+      if (document.querySelector(".sheet.open")) return;
+      if (Date.now() - (state.data.cachedAt || 0) < 150000) return;
+      var y = window.scrollY;
+      flushQueue().then(function () { return load(); }).then(function () { window.scrollTo(0, y); }).catch(function () {});
+    }
+    setInterval(autoRefresh, 3 * 60 * 1000);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { autoAway = Date.now(); return; }
+      if (autoAway && Date.now() - autoAway > 2 * 60 * 1000) autoRefresh();
+      autoAway = 0;
+    });
+
     // ---- events ----
     $("tabs").addEventListener("click", function (e) {
       var b = e.target.closest(".tab"); if (!b) return;

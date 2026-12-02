@@ -54,5 +54,20 @@ is(/data-act="lead-slot-ok"/.test(html) && /el\.dataset\.act === "lead-slot-ok"/
 const wa = fs.readFileSync(path.join(process.env.DL_API || path.join(__dirname, "..", "..", "api"), "whatsapp.js"), "utf8");
 is(/TODAY FIRST: the soonest free time today is the first option/.test(wa) && /never twice and never as pressure/.test(wa), true, "the agent offers today first, and takes a later day without arguing");
 
+console.log("\n  — an open screen keeps up —");
+{
+  const m = html.match(/function autoRefresh\(\) \{[\s\S]*?\n    \}/)[0];
+  const run = (o) => { let loads = 0; const doc = { hidden: !!o.hidden, activeElement: o.focus ? { tagName: o.focus } : null, querySelector: () => (o.sheet ? {} : null) };
+    const f = new Function("tok", "locked", "document", "state", "navigator", "flushQueue", "load", "window", m + "; autoRefresh();");
+    f(o.tok === undefined ? "t" : o.tok, !!o.locked, doc, { data: { cachedAt: NOW - (o.age || 10) * 60000 } }, { onLine: true },
+      () => ({ then: (fn) => { fn(); return { then: () => ({ catch: () => {} }) }; } }), () => { loads++; }, { scrollY: 0, scrollTo() {} });
+    return loads; };
+  is(run({}), 1, "data ten minutes old on an open screen reloads by itself");
+  is(run({ age: 1 }), 0, "data a minute old is left alone");
+  is([run({ focus: "TEXTAREA" }), run({ focus: "INPUT" }), run({ sheet: true })], [0, 0, 0], "never while somebody is typing a note or has a sheet open");
+  is([run({ hidden: true }), run({ locked: true })], [0, 0], "nor on a hidden or locked screen");
+  is(/setInterval\(autoRefresh, 3 \* 60 \* 1000\)/.test(html), true, "every three minutes");
+}
+
 console.log(fails ? `\n${fails} FAILURE(S)` : "\nthe slots get their call");
 process.exit(fails ? 1 : 0);
