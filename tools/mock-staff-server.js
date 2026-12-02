@@ -501,13 +501,16 @@ http.createServer((req, res) => {
       review: { day: "2026-09-19", checked: 12, score: 78, summary: "Chala chats lo slots baaga offer chesindi · Okka chat lo price cheppesindi · Price rule lint lo undi, ippudu rewrite avutundi", lint: { checked: 4, rewritten: 3 },
         findings: [{ phone: "3210", who: "Lakshmi Priya", severity: "high", issue: "PICO laser ki ₹8,000 ani price cheppindi", fix: "Consultation lo doctor exact plan istaru ani cheppi slot adagali" }, { phone: "0223", who: "Ravi Teja", severity: "medium", issue: "Rendu questions okate message lo", fix: "Okka question, migilinavi statements" }] },
       needs: ibRows().filter((t) => t.need).length, counts: ibRows().reduce((c, t) => { c[t.bucket] = (c[t.bucket] || 0) + 1; return c; }, { need: 0, ai: 0, booked: 0, quiet: 0 }),
-      threads: ibRows() });
+      today: { people: 23, newChats: 9, msgsIn: 141, ai: 128, staff: 6, booked: 3 },
+      threads: ibRows().map((t, i) => Object.assign(t, i % 3 === 0 ? { toRead: true } : { readBy: { by: "hemasri", ts: Date.now() - 40 * 60000 } }, i % 2 === 0 ? { sum: "Hair fall 1 yr · Pedavegi · Sat 7 PM slot hold, confirm call kavali" } : {})) });
+    if (a === "summary") return send(200, { ok: true, sum: { upTo: Date.now(), ts: Date.now(), line: "Hair fall 1 yr · Pedavegi · Sat 7 PM slot hold", points: ["👤 Patient: 1 year nunchi hair fall, Pedavegi nunchi, PRP price adigaru", "🤖 Agent: 3 tips ichindi, PRP gurinchi simple ga cheppindi, Sat 7 PM slot hold chesindi", "📍 Ippudu: slot hold, confirm call inka avvaledu", "👉 Desk: ivala call chesi Sat 7 PM confirm cheyyandi, consultation ₹300 cheppandi"], flags: ["patient asked price"] } });
     if (a === "thread") {
       const t = mockIb.find((x) => x.phone === u.searchParams.get("phone"));
       if (!t) return send(404, { error: "Ee number tho chat ledu" });
       t.unread = 0;
       const row = ibRows().find((x) => x.phone === t.phone) || {};
       return send(200, { ok: true, phone: t.phone, msgs: t.msgs, meta: { name: t.name, lastIn: t.msgs.filter((m) => m.dir === "in").pop().ts }, human: t.human, open: t.open, canReply: true, waFail: mockFail[t.phone] || null,
+        readBy: { by: "hemasri", ts: Date.now() - 3600000 }, sum: u.searchParams.get("phone").endsWith("0") ? null : { upTo: 0, line: "old", points: ["👤 Patient: paata summary"], flags: [] },
         card: { grade: row.grade, score: row.score, problem: row.concern, village: row.village, km: row.km, since: "6 nelalu", next: { kind: "book", text: "Slot pettandi — Saturday evening" }, goal: row.goal, stage: row.stage, need: row.need, concern: row.concern, visits: 0 } });
     }
     let raw = ""; req.on("data", (c) => { raw += c; });

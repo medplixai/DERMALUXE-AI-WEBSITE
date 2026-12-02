@@ -729,10 +729,28 @@
     .ib-find button{flex:none;border:1px solid var(--line2);background:var(--panel);border-radius:99px;padding:4px 12px;min-height:42px;font:inherit;font-size:.8rem;cursor:pointer;color:var(--muted);white-space:nowrap}
     .ib-find button.on{background:var(--gl-black);color:var(--gold-hi,#e9c983);border-color:#000}
     /* The four buckets, with their counts — tap one to see only that. */
-    .ib-segs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .ib-segs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+    /* Chats, 2 Dec: today's numbers, the summary, who has read it */
+    .ib-today{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem;color:var(--muted);padding:2px 2px 0}
+    .ib-today b{color:var(--text);font-variant-numeric:tabular-nums}
+    .ib-today .rd b{color:var(--hot)}
+    .ib-sumline{display:block;font-size:.8rem;color:var(--text);margin:3px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ib-sumline::before{content:"📝 ";}
+    .ib-rd{font-size:.75rem;color:var(--muted2);margin-left:6px}
+    .ib-rd.no{color:var(--hot);font-weight:600}
+    .ib-sum{flex:none;max-height:32vh;overflow:auto;padding:10px 12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fffdf6,#fff8e8);font-size:.84rem;display:flex;flex-direction:column;gap:4px}
+    .ib-sum .h{display:flex;align-items:center;gap:8px;font-weight:600}
+    .ib-sum .h .meta{font-weight:400;margin-left:auto}
+    .ib-sum .p{line-height:1.4}
+    .ib-sum .fl{display:flex;flex-wrap:wrap;gap:4px}
+    .ib-sum .fl span{font-size:.75rem;background:var(--peach);color:var(--peach-ink);border-radius:8px;padding:1px 7px}
+    .ib-sum.min .p,.ib-sum.min .fl{display:none}
+    .ib-sum .ln{display:none;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    .ib-sum.min .ln{display:block}.ib-sum.min .h .t{display:none}
+    .ib-sum .h{cursor:pointer;min-width:0}
     .ib-segs button{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);background:var(--gl-card);border-radius:14px;padding:7px 4px 6px;min-height:52px;font:inherit;cursor:pointer;color:var(--muted);box-shadow:var(--gl-edge),0 1px 2px rgba(18,18,18,.05)}
     .ib-segs button b{font-size:1.15rem;font-weight:700;color:var(--text);line-height:1.1;font-variant-numeric:tabular-nums}
-    .ib-segs button span{font-size:.75rem;letter-spacing:.02em;white-space:nowrap}
+    .ib-segs button span{font-size:.75rem;letter-spacing:.02em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
     .ib-segs button.on{border-color:var(--g1);background:var(--gl-black);color:#d8d8d8}
     .ib-segs button.on b{color:var(--gold-hi,#e9c983)}
     .ib-segs button[data-ibf="need"].hot b{color:var(--bad)}
@@ -1118,7 +1136,7 @@
     <div class="tabs" id="tabs">
         <button class="tab hide" data-t="dash" id="dashTab"><span>Dashboard</span></button>
         <button class="tab on" data-t="leads"><span>Leads</span><i id="nLeads">0</i></button>
-        <button class="tab hide" data-t="inbox" id="inboxTab"><span>Inbox</span><i id="nInbox">0</i></button>
+        <button class="tab hide" data-t="inbox" id="inboxTab"><span>Chats</span><i id="nInbox">0</i></button>
         <button class="tab" data-t="appts"><span>Appointments</span><i id="nAppts">0</i></button>
         <button class="tab" data-t="academy"><span>Academy</span><i id="nAcad">0</i></button>
         <button class="tab" data-t="patients"><span>Patients</span><i id="nPt">0</i></button>
@@ -1216,9 +1234,11 @@
               <div class="ib-segs" id="ibSegs">
                 <button type="button" data-ibf="all" class="on"><b id="ibN0">–</b><span>Anni</span></button>
                 <button type="button" data-ibf="need"><b id="ibN1">–</b><span>Meeru</span></button>
-                <button type="button" data-ibf="ai"><b id="ibN2">–</b><span>Nadustunnavi</span></button>
+                <button type="button" data-ibf="ai"><b id="ibN2">–</b><span>AI tho</span></button>
+                <button type="button" data-ibf="read" title="AI matladina chats lo staff inka chadavanivi"><b id="ibN4">–</b><span>Chadavali</span></button>
                 <button type="button" data-ibf="booked"><b id="ibN3">–</b><span>Booked</span></button>
               </div>
+              <div class="ib-today" id="ibToday"></div>
               <!-- When the chat last moved (desk PDF, 30 Nov, point 8). -->
               <div class="ib-when"><div class="seg" id="ibWhen" role="tablist" aria-label="Eppudu"><button type="button" data-ibw="today">Ee roju</button><button type="button" data-ibw="yday">Ninna</button><button type="button" data-ibw="week">Ee vaaram</button><button type="button" data-ibw="all" class="on">Anni</button></div><input id="ibDay" type="date" aria-label="Oka roju" /></div>
             </div>
@@ -1236,6 +1256,7 @@
             <div class="ib-alert hide" id="ibAlert"></div>
             <div class="hide" id="ibFail"></div>
             <div class="ib-card hide" id="ibCard"></div>
+            <div class="ib-sum hide" id="ibSum"></div>
             <div class="ib-msgs hide" id="ibMsgs"></div>
             <div class="ib-note hide" id="ibNote"></div>
             <div class="ib-quick hide" id="ibQuick"></div>
@@ -3390,7 +3411,7 @@
             (x.action && j.canChange
               ? '<button class="btn btn--sm btn--gold" data-act="ads-do" data-s="' + esc(x.id) + '" data-do="' + esc(JSON.stringify(x.action)) + '">Avunu, cheyyi</button>'
               : "") +
-            (x.go ? '<button class="btn btn--sm" data-act="ads-go" data-t="' + esc(x.go) + '">' + (x.go === "leads" ? "Leads teruvu" : "Inbox teruvu") + "</button>" : "") +
+            (x.go ? '<button class="btn btn--sm" data-act="ads-go" data-t="' + esc(x.go) + '">' + (x.go === "leads" ? "Leads teruvu" : "Chats teruvu") + "</button>" : "") +
             '<button class="btn btn--sm" data-act="ads-no" data-s="' + esc(x.id) + '">Vaddu</button>' +
             "</div></div>";
         }).join("");
@@ -3892,9 +3913,9 @@
         src.map(function (x) { return "<tr><td>" + esc(x.src) + '</td><td class="num">' + x.leads + '</td><td class="num">' + x.slot + '</td><td class="num">' + x.came + "</td></tr>"; }).join("") + "</table></div>" +
         '<div class="dbox"><h3>💬 Em adugutunnaru <i>7 rojulu</i></h3><table>' + con.map(function (x) { return "<tr><td>" + esc(x.k) + '</td><td class="num">' + x.n + "</td></tr>"; }).join("") + "</table></div></div>";
       // The team, and the machinery.
-      var team = (d.team || []).filter(function (t) { return t.called || t.untouched || t.assigned; });
-      h += '<div class="two"><div class="dbox"><h3>👥 Team ivala</h3>' + (team.length ? '<table><tr><th>Peru</th><th class="num">Call/note</th><th class="num">Inka touch cheyyali</th><th class="num">Book</th></tr>' +
-        team.map(function (t) { return "<tr><td>" + esc(t.name) + '</td><td class="num">' + t.called + '</td><td class="num">' + (t.untouched ? '<b style="color:var(--hot)">' + t.untouched + "</b>" : 0) + '</td><td class="num">' + t.booked + "</td></tr>"; }).join("") + "</table>" : '<div class="empty">Ivala inka evariki leads assign avvaledu</div>') + "</div>" +
+      var team = (d.team || []).filter(function (t) { return t.called || t.untouched || t.assigned || t.read; });
+      h += '<div class="two"><div class="dbox"><h3>👥 Team ivala</h3>' + (team.length ? '<div class="tw"><table><tr><th>Peru</th><th class="num">Call/note</th><th class="num">Chats chadivaru</th><th class="num">Inka touch cheyyali</th><th class="num">Book</th></tr>' +
+        team.map(function (t) { return "<tr><td>" + esc(t.name) + '</td><td class="num">' + t.called + '</td><td class="num">' + (t.read || 0) + '</td><td class="num">' + (t.untouched ? '<b style="color:var(--hot)">' + t.untouched + "</b>" : 0) + '</td><td class="num">' + t.booked + "</td></tr>"; }).join("") + "</table></div>" : '<div class="empty">Ivala inka evariki leads assign avvaledu</div>') + "</div>" +
         '<div class="dbox"><h3>⚙️ System</h3>' + (d.health || []).map(function (x) { return '<div class="say"><span class="dot ' + esc(x.level) + '"></span><span>' + esc(x.text) + "</span></div>"; }).join("") + "</div></div>";
       $("dashBody").innerHTML = h;
     }
@@ -4085,20 +4106,30 @@
         '<span class="ib-av ' + esc(t.grade || "") + '">' + esc(ibInitial(t)) + (t.unread ? '<i class="ib-dot"></i>' : "") + "</span>" +
         '<span class="ib-mid"><span class="ib-l1"><b>' + esc(nm) + "</b>" + (t.grade ? '<span class="gr ' + esc(t.grade) + '">' + esc(t.grade) + "</span>" : "") + "<time>" + ibTime(t.ts) + "</time></span>" +
         (about ? '<span class="ib-l2">' + esc(about) + "</span>" : "") + ibTag(t) +
-        '<p class="ib-last">' + (t.waFail && !t.waFail.retried ? '<span class="ib-failtag">❌ cheraledu</span> ' : "") + esc(who + (t.last || "")) + "</p></span></button>";
+        (t.sum ? '<span class="ib-sumline">' + esc(t.sum) + "</span>" : "") +
+        '<p class="ib-last">' + (t.waFail && !t.waFail.retried ? '<span class="ib-failtag">❌ cheraledu</span> ' : "") + esc(who + (t.last || "")) + "</p>" +
+        (t.toRead ? '<span class="ib-rd no">👀 Staff inka chadavaledu</span>' : t.readBy ? '<span class="ib-rd">👀 ' + esc(String(t.readBy.by || "").split(" ")[0]) + " chadivaru · " + esc(ibTime(t.readBy.ts)) + "</span>" : "") + "</span></button>";
     }
     function ibBucket(t) { return t.bucket || (t.need ? "need" : t.stage && (t.stage.kind === "booked" || t.stage.kind === "visited") ? "booked" : t.stage && (t.stage.kind === "quiet" || t.stage.kind === "closed") ? "quiet" : t.stage && t.stage.kind === "human" ? "human" : "ai"); }
     function loadInbox(quiet) {
       if (!state.allow || !state.allow("inbox.view")) return Promise.resolve();
       return ibapi("list").then(function (j) {
         ib.canReply = !!j.canReply;
-        ib.threads = j.threads || []; ib.counts = j.counts || null; ib.review = j.review || null; ib.exam = j.exam || null;
+        ib.threads = j.threads || []; ib.counts = j.counts || null; ib.review = j.review || null; ib.exam = j.exam || null; ib.today = j.today || null;
         // The badge counts the chats that need a person — not the 500 the
         // agent has already answered, which is what "unread" came to.
         var needs = j.needs != null ? j.needs : ib.threads.filter(function (t) { return t.need; }).length;
         $("nInbox").textContent = needs; syncBadges();
-        renderIbList(); renderIbBoard(); renderIbReport();
+        renderIbToday(); renderIbList(); renderIbBoard(); renderIbReport();
       }).catch(function (e) { if (!quiet) $("ibList").innerHTML = '<div class="empty">' + esc(e.message) + "</div>"; });
+    }
+    // Today in one line, over the list (owner, 2 Dec: "eroju chats enni").
+    function renderIbToday() {
+      var el = $("ibToday"), t = ib.today; if (!el) return;
+      if (!t) { el.innerHTML = ""; return; }
+      var toRead = (ib.threads || []).filter(function (x) { return x.toRead && ibBucket(x) !== "quiet"; }).length;
+      el.innerHTML = "<span>Ivala <b>" + t.people + "</b> mandi message chesaru</span><span><b>" + t.newChats + "</b> kotha chats</span><span><b>" + t.msgsIn + "</b> messages vachayi</span>" +
+        "<span>🤖 AI <b>" + t.ai + "</b> replies</span><span>👤 Staff <b>" + t.staff + "</b></span>" + (toRead ? '<span class="rd">👀 <b>' + toRead + "</b> chadavali</span>" : "");
     }
     function ibMatches(t, q) {
       if (ib.hot && !(t.grade === "A" || t.grade === "B")) return false;
@@ -4115,8 +4146,9 @@
       rows.forEach(function (t) { (groups[ibBucket(t)] || groups.ai).push(t); });
       // The third tile is every live conversation — the agent's and the ones
       // a colleague holds — so a held chat is never counted as the agent's.
-      var n = { all: rows.length, need: groups.need.length, ai: groups.ai.length + groups.human.length, booked: groups.booked.length };
-      ["all", "need", "ai", "booked"].forEach(function (k, i) {
+      var n = { all: rows.length, need: groups.need.length, ai: groups.ai.length + groups.human.length, booked: groups.booked.length,
+        read: rows.filter(function (t) { return t.toRead && ibBucket(t) !== "quiet"; }).length };
+      ["all", "need", "ai", "booked", "read"].forEach(function (k, i) {
         var b = document.querySelector('[data-ibf="' + k + '"]'); if (!b) return;
         b.classList.toggle("on", f === k);
         var c = $("ibN" + i); if (c) c.textContent = n[k];
@@ -4140,12 +4172,13 @@
             : '<button type="button" class="ib-more" data-act="ib-quiet">💤 Inka ' + groups.quiet.length + " paata chats chupinchu</button>") : "");
         if (!rows.length) html = '<div class="empty">Inka WhatsApp chats levu. Patient message chesthe ikkada kanipistundi.</div>';
       } else {
-        var list = seen.filter(function (t) { var b = ibBucket(t); return f === "all" || b === f || (f === "ai" && b === "human"); });
+        var list = seen.filter(function (t) { var b = ibBucket(t); return f === "all" || (f === "read" ? t.toRead && b !== "quiet" : b === f || (f === "ai" && b === "human")); });
         html = list.length ? list.map(ibRow).join("")
           : '<div class="empty">' + (q ? "“" + esc(q) + "” ki chats levu."
             : (ib.day || (ib.when && ib.when !== "all")) ? "Aa roju / ee time lo chats levu."
             : ib.hot ? "A/B grade lo ikkada chats levu" + (f === "need" && n.need ? " — inka " + n.need + " unnayi, 🔥 teesi chudandi" : "")
-            : f === "need" ? "Meeru cheyyalsina chats levu — AI anni chusukuntondi ✅" : "Ee filter lo chats levu.") + "</div>";
+            : f === "need" ? "Meeru cheyyalsina chats levu — AI anni chusukuntondi ✅"
+            : f === "read" ? "AI matladina prathi chat ni staff chadivaru 👏" : "Ee filter lo chats levu.") + "</div>";
       }
       $("ibList").innerHTML = html;
     }
@@ -4174,14 +4207,24 @@
       var needs = (ib.threads || []).filter(function (t) { return t.need; });
       var ai = (ib.threads || []).filter(function (t) { return ibBucket(t) === "ai"; }).length;
       var held = (ib.threads || []).filter(function (t) { return ibBucket(t) === "human"; }).length;
-      el.innerHTML = '<h2>Ippudu</h2><p class="meta">' + (needs.length ? needs.length + " chats ki meeru kavali · " : "") + ai + " chats AI chusukuntondi" + (held ? " · " + held + " staff daggara" : "") + "</p>" +
+      var toRead = (ib.threads || []).filter(function (t) { return t.toRead && ibBucket(t) !== "quiet"; });
+      var cn = function (n) { return n + (n === 1 ? " chat" : " chats"); };
+      el.innerHTML = '<h2>Ippudu</h2><p class="meta">' + (needs.length ? cn(needs.length) + " ki meeru kavali · " : "") + cn(ai) + " AI chusukuntondi" + (held ? " · " + held + " staff daggara" : "") + (toRead.length ? " · 👀 " + cn(toRead.length) + " staff chadavali" : "") + "</p>" +
         (needs.length ? "<h3>Meeru cheyyalsinavi</h3>" + needs.slice(0, 8).map(ibRow).join("")
           : '<div class="ib-calm">✅ Prathi chat ki reply undi. Patient reply kosam waiting unte, leda evaraina call adigithe, ikkada kanipistundi.</div>') +
+        (toRead.filter(function (t) { return !t.need; }).length ? "<h3>👀 Chadavalsinavi — AI em cheppindo chudandi</h3>" + toRead.filter(function (t) { return !t.need; }).slice(0, 6).map(ibRow).join("") : "") +
         reportCards(true);
     }
     // Yesterday's agent review and last night's exam, as cards.
+    // A review saved before the reader was fixed can hold the model's raw
+    // JSON as its summary, with a score of 0 (30 Nov): read it back here.
+    function rvFix(rv) {
+      if (!rv || typeof rv.summary !== "string" || rv.summary.trim().charAt(0) !== "{") return rv;
+      var t = rv.summary, sc = t.match(/"score"\s*:\s*(\d{1,3})/), sm = t.match(/"summary"\s*:\s*"((?:[^"\\]|\\.)*)/);
+      return Object.assign({}, rv, { score: sc ? Number(sc[1]) : rv.score, summary: sm ? sm[1].replace(/\\"/g, '"') + "…" : "" });
+    }
     function reportCards(compact) {
-      var rv = ib.review, ex = ib.exam, out = "";
+      var rv = rvFix(ib.review), ex = ib.exam, out = "";
       var tone = function (s) { return s >= 75 ? "var(--ok)" : s >= 50 ? "var(--hot)" : "var(--bad)"; };
       if (rv && rv.checked) out += '<div class="rvcard"><h3><span>🧐 Agent review · ' + esc(rv.day) + '</span><b style="color:' + tone(rv.score) + '">' + rv.score + "/100</b></h3>" +
         '<p class="meta" style="margin:0 0 4px">' + esc(rv.summary) + " · " + rv.checked + " chats" + (rv.lint && rv.lint.checked ? " · editor " + rv.lint.rewritten + "/" + rv.lint.checked + " replies sari chesindi" : "") + "</p>" +
@@ -4198,7 +4241,7 @@
     // One line at the foot of the list; the full report opens in a sheet.
     function renderIbReport() {
       var el = $("ibReview"); if (!el) return;
-      var rv = ib.review, ex = ib.exam;
+      var rv = rvFix(ib.review), ex = ib.exam;
       if (!(rv && rv.checked) && !(ex && ex.n)) { el.innerHTML = ""; return; }
       var bits = [];
       if (rv && rv.checked) bits.push('Ninna agent <b class="' + (rv.score >= 75 ? "ok" : rv.score >= 50 ? "mid" : "bad") + '">' + rv.score + "/100</b>" + ((rv.findings || []).length ? " · " + rv.findings.length + " issues" : ""));
@@ -4227,6 +4270,7 @@
       $("ibCall").href = "tel:+91" + j.phone; $("ibCall").classList.remove("hide");
       paintIbAlert(c.need, j.phone);
       paintIbCard(c);
+      paintIbSum(j.sum, j.msgs, j.readBy);
       $("ibQuick").classList.toggle("hide", !j.canReply);
       $("ibQuick").innerHTML = CANNED.map(function (c2, i) { return '<button type="button" data-canned="' + i + '">' + esc(c2.label) + "</button>"; }).join("");
       $("ibEmpty").classList.add("hide");
@@ -4293,6 +4337,38 @@
       el.classList.remove("hide");
     }
     if ($("ibCard")) $("ibCard").onclick = function () { this.classList.toggle("more"); };
+    // The chat in four lines (owner, 2 Dec): what they want, what the agent
+    // said, where it stands, what the desk should do. Written when a chat is
+    // opened and has moved since the last summary; tap the heading to fold it.
+    var sumAsked = {};
+    function paintIbSum(sum, msgs, readBy) {
+      var el = $("ibSum"); if (!el) return;
+      var last = (msgs || []).length ? Number(msgs[msgs.length - 1].ts) || 0 : 0;
+      var stale = !sum || Number(sum.upTo) < last;
+      var rd = readBy ? '<span class="meta">👀 ' + esc(String(readBy.by || "").split(" ")[0]) + " · " + esc(ibTime(readBy.ts)) + "</span>" : "";
+      if (!sum && (msgs || []).length < 2) { el.classList.add("hide"); return; }
+      el.classList.remove("hide");
+      // On a phone the four lines would push the messages off the screen:
+      // there it opens as one line, and a tap shows the rest.
+      if (!el.dataset.folded) { el.dataset.folded = "1"; el.classList.toggle("min", window.innerWidth < 700); }
+      el.innerHTML = '<div class="h" data-act="ib-sumfold">📝 <span class="t">Chat summary</span><span class="ln">' + esc((sum && sum.line) || "Summary") + " ▾</span>" + (stale && sum ? ' <span class="meta">(kotha messages)</span>' : "") + rd +
+        '<button type="button" class="btn btn--sm" data-act="ib-sumre" title="Malli raayi">↻</button></div>' +
+        (sum ? (sum.points || []).map(function (p) { return '<div class="p">' + esc(p) + "</div>"; }).join("") +
+          ((sum.flags || []).length ? '<div class="fl">' + sum.flags.map(function (f) { return "<span>⚠️ " + esc(f) + "</span>"; }).join("") + "</div>" : "")
+          : '<div class="p meta">Summary raastunna…</div>');
+      if (stale && ib.phone && sumAsked[ib.phone] !== last) { sumAsked[ib.phone] = last; askSum(ib.phone, false); }
+    }
+    function askSum(phone, force) {
+      return ibapi("summary", null, "&phone=" + encodeURIComponent(phone) + (force ? "&force=1" : "")).then(function (j) {
+        if (ib.phone !== phone || !j.sum) return;
+        var t = (ib.threads || []).filter(function (x) { return x.phone === phone; })[0]; if (t) { t.sum = j.sum.line; }
+        var el = $("ibSum"); if (!el) return;
+        var hd = el.querySelector(".h"); if (hd) { var lnEl = hd.querySelector(".ln"); if (lnEl) lnEl.textContent = j.sum.line + " ▾"; }
+        var keep = hd ? hd.outerHTML.replace(/ <span class="meta">\(kotha messages\)<\/span>/, "") : "";
+        el.innerHTML = keep + (j.sum.points || []).map(function (p) { return '<div class="p">' + esc(p) + "</div>"; }).join("") +
+          ((j.sum.flags || []).length ? '<div class="fl">' + j.sum.flags.map(function (f) { return "<span>⚠️ " + esc(f) + "</span>"; }).join("") + "</div>" : "");
+      }).catch(function (e) { var el = $("ibSum"); if (el && ib.phone === phone && !el.querySelector(".p:not(.meta)")) el.querySelector(".p.meta") && (el.querySelector(".p.meta").textContent = e.message); });
+    }
     // Outside WhatsApp's 24 hours a reply travels as a template, and anything
     // past 250 characters is silently cut — so the count is on screen.
     function ibCount() {
@@ -4313,14 +4389,14 @@
         // line, or a number with no thread, the old header and composer
         // stayed up under the new name (review, 9 Nov).
         ib.lastCount = -1;
-        ["ibHold", "ibAlert", "ibFail", "ibCard", "ibNote", "ibQuick", "ibForm"].forEach(function (id) { $(id).classList.add("hide"); });
+        ["ibHold", "ibAlert", "ibFail", "ibCard", "ibSum", "ibNote", "ibQuick", "ibForm"].forEach(function (id) { $(id).classList.add("hide"); });
         $("ibHead").classList.remove("hide"); $("ibName").textContent = phone; $("ibSub").textContent = "";
         var av0 = $("ibAv"); av0.textContent = ibInitial({ phone: phone }); av0.className = "ib-av";
         $("ibCall").href = "tel:+91" + phone; $("ibPt").classList.add("hide");
         $("ibMsgs").innerHTML = '<div class="sk"><div></div><div></div><div></div></div>'; $("ibMsgs").classList.remove("hide"); $("ibEmpty").classList.add("hide");
       }
       document.querySelectorAll(".ib-row").forEach(function (r) { r.classList.toggle("on", r.dataset.phone === phone); });
-      return ibapi("thread", null, "&phone=" + encodeURIComponent(phone)).then(function (j) {
+      return ibapi("thread", null, "&phone=" + encodeURIComponent(phone) + (quiet ? "" : "&seen=1")).then(function (j) {
         if (ib.phone !== phone) return;
         paintThread(j);
         if (!quiet) loadInbox(true);
@@ -4328,7 +4404,7 @@
     }
     function closeThread() {
       ib.phone = null; $("ib").classList.remove("open");
-      ["ibHead", "ibHold", "ibMsgs", "ibForm", "ibNote", "ibQuick", "ibCard", "ibAlert", "ibFail"].forEach(function (id) { $(id).classList.add("hide"); });
+      ["ibHead", "ibHold", "ibMsgs", "ibForm", "ibNote", "ibQuick", "ibCard", "ibSum", "ibAlert", "ibFail"].forEach(function (id) { $(id).classList.add("hide"); });
       $("ibEmpty").classList.remove("hide");
       renderIbBoard();
       loadInbox(true);
@@ -6014,7 +6090,7 @@
       attend:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 1.8"/></svg>',
       team:'<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>'
     };
-    var NAV_LABEL = { dash:"Dashboard", inbox:"Inbox", leads:"Leads", appts:"Appts", patients:"Patients", money:"Money", numbers:"Numbers", ads:"Ads", students:"Students", academy:"Seats", office:"AI Office", today:"Post", reviews:"Reviews", stock:"Stock", files:"Files", attend:"Attendance", team:"Panel" };
+    var NAV_LABEL = { dash:"Dashboard", inbox:"Chats", leads:"Leads", appts:"Appts", patients:"Patients", money:"Money", numbers:"Numbers", ads:"Ads", students:"Students", academy:"Seats", office:"AI Office", today:"Post", reviews:"Reviews", stock:"Stock", files:"Files", attend:"Attendance", team:"Panel" };
     var NAV_PREF = ["dash","leads","inbox","appts","patients","money","numbers","ads","attend","stock","files","academy","students","office","today","reviews","team"];
     var NAV_BADGE = { inbox:"nInbox", leads:"nLeads", appts:"nAppts", students:"nStud", academy:"nAcad", patients:"nPt" };
 
@@ -7424,10 +7500,13 @@
       if (el.dataset.act === "sch-came") { schSend("status", { id: el.dataset.id, ph: el.dataset.ph, at: Number(el.dataset.at), status: "done" }, "Vacharu ani mark chesam"); return; }
       // The same confirm, from the lead card on the call list.
       if (el.dataset.act === "dash-reload") { haptic(); loadDash(true); return; }
+      if (el.dataset.act === "ib-sumre") { haptic(); if (ib.phone) { var sb = $("ibSum").querySelectorAll(".p,.fl"); sb.forEach(function (x) { x.remove(); }); $("ibSum").insertAdjacentHTML("beforeend", '<div class="p meta">Summary raastunna…</div>'); askSum(ib.phone, true); } return; }
+      if (el.dataset.act === "ib-sumfold") { $("ibSum").classList.toggle("min"); return; }
       // An action on the dashboard opens the screen where it is done; the call
       // list for anything about leads.
       if (el.dataset.act === "dash-go") {
         var gt = document.querySelector('.tab[data-t="' + el.dataset.tab + '"]'); if (gt) gt.click();
+        if (el.dataset.tab === "inbox" && el.dataset.key === "read") { ib.filter = "read"; renderIbList(); }
         if (el.dataset.tab === "leads") { var cs = document.querySelector('#segs button[data-seg="call"]'); if (cs) cs.click(); }
         return;
       }

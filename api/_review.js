@@ -19,7 +19,17 @@ function extractJson(text) {
   try { return JSON.parse(slice); } catch (e) {}
   const flat = slice.replace(/\r?\n/g, " ");
   for (const tail of ["", '"}]}', '"}}', "]}", "}"]) { try { return JSON.parse(flat + tail); } catch (e) {} }
-  return null;
+  // Still unreadable (on 30 Nov an answer was cut or had a stray quote, and
+  // the screen showed "0/100" over the raw JSON): take what can be read — the
+  // score, the summary, and each finding that parses on its own.
+  const num = flat.match(/"score"\s*:\s*(\d{1,3})/);
+  const sum = flat.match(/"summary"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  if (!num && !sum) return null;
+  const findings = [];
+  for (const m of flat.matchAll(/\{[^{}]*"issue"[^{}]*\}/g)) { try { findings.push(JSON.parse(m[0])); } catch (e) {} }
+  let summary = "";
+  try { summary = sum ? JSON.parse('"' + sum[1] + '"') : ""; } catch (e) { summary = sum ? sum[1] : ""; }
+  return { score: num ? Number(num[1]) : null, summary, findings, partial: true };
 }
 
 const RUBRIC = `You are the quality reviewer for "DermaLuxe Assistant", the WhatsApp receptionist of DermaLuxe by Medicare, a skin & hair clinic in Eluru. The agent's job: understand the concern, give 2-4 useful care tips, explain the matching treatment simply, learn four facts (problem, how long, town, when they can come), and close with a booked consultation — never diagnose, never quote treatment prices, never name medicines, and follow up until the patient visits.
@@ -72,7 +82,8 @@ async function run(cfg, day) {
     if (!r.ok) throw new Error("review: claude HTTP " + r.status);
     const data = await r.json();
     const text = ((data.content || []).find((b) => b.type === "text") || {}).text || "";
-    const p = extractJson(text) || { score: 0, summary: text.slice(0, 300), findings: [] };
+    const p = extractJson(text);
+    if (!p) throw new Error("review: unreadable answer");   // not stored, so the next hour tries again
     review = { day: d, checked: convs.length, score: Math.max(0, Math.min(100, Number(p.score) || 0)), summary: String(p.summary || "").slice(0, 600),
       findings: (Array.isArray(p.findings) ? p.findings : []).slice(0, 8).map((f) => ({ phone: String(f.phone || "").slice(-4), who: String(f.who || "").slice(0, 40), severity: ["high", "medium", "low"].includes(f.severity) ? f.severity : "low", issue: String(f.issue || "").slice(0, 200), fix: String(f.fix || "").slice(0, 200) })), lint };
   }

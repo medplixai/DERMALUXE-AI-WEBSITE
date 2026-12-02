@@ -113,10 +113,47 @@ module.exports = async (req, res) => {
     } catch (e) {}
     const counts = { need: 0, human: 0, ai: 0, booked: 0, quiet: 0 };
     for (const t of rows) counts[t.bucket] = (counts[t.bucket] || 0) + 1;
+    // Who on the desk last read each chat, and its summary line (owner, 2
+    // Dec: "staff kuda chats chadavali agent em matladindho" and "chat summary
+    // … a chat ki aa chat ki"). A chat is "to read" when the agent has written
+    // in it since anybody on the desk last opened it.
+    try {
+      const ph = rows.map((t) => t.phone);
+      const [rd, sums] = await Promise.all([
+        guard.kvCommand(cfg, ["MGET"].concat(ph.map((p) => `ib:rd:${p}`))).catch(() => ({})),
+        require("./_chatsum.js").readMany(cfg, ph),
+      ]);
+      rows.forEach((t, i) => {
+        let r = null; try { r = JSON.parse((((rd && rd.result) || [])[i]) || "null"); } catch (e) {}
+        if (r) t.readBy = r;
+        const s = sums[ten(t.phone)]; if (s) { t.sum = s.line; t.sumOld = s.upTo < Number(t.ts); }
+        t.toRead = t.lastBy === "ai" && Number(t.lastOut || 0) > 0 && (!r || Number(r.ts) < Number(t.lastOut));
+      });
+    } catch (e) { console.error("inbox: reads", e && e.message); }
+    counts.toRead = rows.filter((t) => t.toRead && t.bucket !== "quiet").length;
+    // Today in numbers: who wrote, how many chats were new, and who answered —
+    // read from today's chats only, in one round trip.
+    const t0 = Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(now)) + "T00:00:00+05:30");
+    const today = { people: 0, newChats: 0, msgsIn: 0, ai: 0, staff: 0, booked: 0 };
+    try {
+      const live = rows.filter((t) => Number(t.ts) >= t0);
+      const lists = live.length ? await guard.kvPipeline(cfg, live.map((t) => ["LRANGE", `ib:m:${t.phone}`, "0", "119"])) : [];
+      live.forEach((t, i) => {
+        const ms = (lists[i] || []).map((x) => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
+        const todays = ms.filter((m) => Number(m.ts) >= t0);
+        const ins = todays.filter((m) => m.dir === "in").length;
+        if (ins) today.people++;
+        today.msgsIn += ins;
+        today.ai += todays.filter((m) => m.dir === "out" && m.by === "ai").length;
+        today.staff += todays.filter((m) => m.dir === "out" && m.by && m.by !== "ai").length;
+        if (ms.length < 120 && ms.length && Number(ms[ms.length - 1].ts) >= t0) today.newChats++;
+        if (t.bucket === "booked") today.booked++;
+      });
+    } catch (e) { console.error("inbox: today", e && e.message); }
     // yesterday's agent review rides along, one tap away behind the list
     let review = null; try { review = await require("./_review.js").latest(cfg); } catch (e) {}
     let exam = null; try { exam = await require("./_exam.js").latest(cfg); } catch (e) {}
-    return json(res, 200, { ok: true, threads: rows.map((t) => Object.assign(t, { open: inbox.windowOpen(t) })), unread, needs: counts.need, counts, canReply, review, exam });
+    return json(res, 200, { ok: true, threads: rows.map((t) => Object.assign(t, { open: inbox.windowOpen(t) })), unread, needs: counts.need, counts, today, canReply, review, exam });
   }
 
   if (a === "thread") {
@@ -125,6 +162,18 @@ module.exports = async (req, res) => {
     const t = await inbox.thread(cfg, ph);
     if (!t.meta && !t.msgs.length) return json(res, 404, { error: "Ee number tho chat ledu" });
     await inbox.markRead(cfg, ph);
+    // Opened by a person (not the screen's own refresh): who read it, and
+    // when. Once per person per chat per day it also counts towards that
+    // person's chats read today.
+    if (q.seen === "1") {
+      await guard.kvCommand(cfg, ["SET", `ib:rd:${ph}`, JSON.stringify({ ts: Date.now(), by: me.name }), "EX", String(30 * 86400)]).catch(() => {});
+      const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+      const first = await guard.kvCommand(cfg, ["SET", `ib:rd1:${day}:${ten(me.phone)}:${ph}`, "1", "NX", "EX", "172800"]).catch(() => ({}));
+      if (first && first.result) {
+        await guard.kvCommand(cfg, ["INCR", `ib:rdc:${day}:${ten(me.phone)}`]).catch(() => {});
+        await guard.kvCommand(cfg, ["EXPIRE", `ib:rdc:${day}:${ten(me.phone)}`, String(8 * 86400)]).catch(() => {});
+      }
+    }
     // Who this is, in the words the Leads screen uses: the grade and why, the
     // one thing to do next, what the clinic already knows about them, and how
     // long they have been waiting for an answer.
@@ -153,7 +202,23 @@ module.exports = async (req, res) => {
       };
     } catch (e) { console.error("inbox: card", e && e.message); }
     const waFail = await require("./_wafail.js").read(cfg, ph).catch(() => null);
-    return json(res, 200, Object.assign({ ok: true, open: inbox.windowOpen(t.meta), canReply, card, waFail }, t));
+    const sum = await require("./_chatsum.js").read(cfg, ph).catch(() => null);
+    const readBy = await guard.kvCommand(cfg, ["GET", `ib:rd:${ph}`]).then((r) => JSON.parse((r && r.result) || "null")).catch(() => null);
+    return json(res, 200, Object.assign({ ok: true, open: inbox.windowOpen(t.meta), canReply, card, waFail, sum, readBy }, t));
+  }
+
+  // The chat's summary, written now if the chat has moved since the last one.
+  // Anybody who may read chats may ask for it.
+  if (a === "summary") {
+    const ph = ten(q.phone || b.phone);
+    if (ph.length !== 10) return json(res, 400, { error: "Number sarigga ledu" });
+    const rls = await guard.rateLimit(cfg, `rl:ibs:${me.phone}`, 120, 3600);
+    if (!rls.allowed) return json(res, 429, { error: "Konchem aagandi" });
+    try {
+      const s = await require("./_chatsum.js").make(cfg, ph, { force: q.force === "1" || b.force === true });
+      if (!s) return json(res, 200, { ok: true, sum: null });
+      return json(res, 200, { ok: true, sum: s });
+    } catch (e) { return json(res, 502, { error: "Summary raayaleka poyam — malli try cheyandi" }); }
   }
 
   if (req.method !== "POST") return json(res, 405, { error: "POST" });

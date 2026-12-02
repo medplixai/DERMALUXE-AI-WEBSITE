@@ -219,6 +219,9 @@ process.env.LEAD_NOTIFY_PHONES = "9989325777";
   delete require.cache[path.join(API, "cron-followup.js")];
   const broke = h.load("cron-followup");
   now = at(8, 15);                                  // the hour the review runs
+  // The review now runs in the first hour from 8 to noon with room (2 Dec);
+  // an earlier run in this file may have done today's already.
+  h.run(["DEL", "review:done:" + new Date(now + 19800000 - 86400000).toISOString().slice(0, 10)]);
   const late = await run(broke);
   process.env.FOLLOWUP_BUDGET_MS = "";
   global.fetch = realFetch;
@@ -227,7 +230,7 @@ process.env.LEAD_NOTIFY_PHONES = "9989325777";
   is(["reengage", "recover", "backfill"].every((k) => late.body.skipped.includes(k)), true, "nor is any of the other Claude work");
   is(late.body.reviewed, 0, "so nothing claims to have been reviewed");
   is(h.run(["GET", "review:done:" + new Date(now + 19800000 - 86400000).toISOString().slice(0, 10)]), null,
-    "and the once-a-day marker is NOT taken, so 8:15 tomorrow tries again instead of skipping the day");
+    "and the once-a-day marker is NOT taken, so the next hour tries again instead of skipping the day");
   is(reaped, 1, "the key sweep at the very bottom still runs — that is the whole point");
   is(typeof late.body.ms, "number", "and the run says how long it took");
 

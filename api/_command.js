@@ -187,6 +187,18 @@ async function build(cfg, nowMs) {
   add("rebook", rebookPh.length, "Raani vaallu (7 rojulu) — kotha slot ivvaledu", "Okasari slot teesukunnavaallu malli book avvadaniki ekkuva chance", "appts", 2,
     rebookPh.map((a) => `${nm(a)} · ${when(a.at)}`));
 
+  // Chats the agent has written in today that nobody on the desk has read
+  // (owner, 2 Dec: "staff kuda chats chadavali agent em matladindho").
+  let toRead = [];
+  try {
+    const th = (await require("./_inbox.js").threads(cfg, 150)).filter((t) => Number(t.ts) >= t0 && t.lastBy === "ai" && Number(t.lastOut || 0) > 0);
+    if (th.length) {
+      const rd = await guard.kvCommand(cfg, ["MGET"].concat(th.map((t) => `ib:rd:${t.phone}`))).catch(() => ({}));
+      toRead = th.filter((t, i) => { const r = parse((((rd && rd.result) || [])[i]) || "", null); return !r || Number(r.ts) < Number(t.lastOut); });
+    }
+  } catch (e) {}
+  add("read", toRead.length, "AI matladina chats — staff chadavaledu", "Agent em cheppindo telisthene call lo correct ga matladagalam", "inbox", 1.5, toRead.map((t) => nm(t)));
+
   try {
     const due = await require("./package.js").due(cfg, 0);
     add("sessions", due.length, "Ivala sitting due unna packages", "Sitting miss aithe result, payment rendu aagutayi", "patients", 2, due.map((p) => `${p.name || p.phone} · ${p.treatment || ""}`));
@@ -280,7 +292,14 @@ async function build(cfg, nowMs) {
     today, yday, avg, money, trend,
     funnel: { now: fNow, prev: fPrev, rows: funnelRows, leak: leak ? { step: leak.step, label: leak.label, now: leak.now, prev: leak.prev } : null },
     confirmEffect, todo, health, ads, sources, concerns, say,
-    team: (team || []).map((t) => ({ name: t.name, role: t.role, called: t.called, untouched: t.untouched, booked: t.booked, assigned: t.assigned })),
+    team: await (async () => {
+      const rows = (team || []).map((t) => ({ name: t.name, role: t.role, phone: d10(t.phone), called: t.called, untouched: t.untouched, booked: t.booked, assigned: t.assigned, read: 0 }));
+      try {
+        const r = rows.length ? await guard.kvCommand(cfg, ["MGET"].concat(rows.map((t) => `ib:rdc:${istDay(now)}:${t.phone}`))) : {};
+        rows.forEach((t, i) => { t.read = Number((((r && r.result) || [])[i]) || 0); });
+      } catch (e) {}
+      return rows.map((t) => { delete t.phone; return t; });
+    })(),
   };
 }
 

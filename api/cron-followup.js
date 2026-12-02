@@ -591,18 +591,27 @@ module.exports = async (req, res) => {
   // ---- yesterday's agent, reviewed (8:15 AM) ------------------------------
   let reviewed = 0;
   try {
-    if (istHour === 8) {
+    // 8 AM to noon: the first hour with room does it. On 2 Dec the 8:15 run
+    // spent its clock on morning nudges, skipped the review, and 1 Dec was
+    // never reviewed — "retried tomorrow" meant tomorrow's day, not this one.
+    if (istHour >= 8 && istHour <= 12) {
       const day = new Date(now + 330 * 60000 - 86400000).toISOString().slice(0, 10);
       // One Opus call over up to forty transcripts — the single longest thing
       // this job ever does. Started without room for it, it is what the kill
-      // lands in the middle of. The NX marker is only taken once there IS room,
-      // so a skipped review is retried at 8:15 tomorrow rather than lost.
+      // lands in the middle of. The NX marker is only taken once there IS room.
       if (room("review", 90000)) {
         const nx = await guard.kvCommand(cfg, ["SET", `review:done:${day}`, "1", "NX", "EX", "172800"]).catch(() => ({}));
-        if (nx && nx.result) { const rv = await require("./_review.js").run(cfg, day); reviewed = rv ? rv.checked : 0; }
+        if (nx && nx.result) {
+          try { const rv = await require("./_review.js").run(cfg, day); reviewed = rv ? rv.checked : 0; }
+          catch (e) { await guard.kvCommand(cfg, ["DEL", `review:done:${day}`]).catch(() => {}); throw e; }   // failed: the next hour tries again
+        }
       }
     }
   } catch (e) { console.error("cron: review", e && e.message); }
+
+  // ---- a summary line for each of today's moving chats --------------------
+  let summed = 0;
+  try { if (deskHours && room("chatsum", 60000)) summed = (await require("./_chatsum.js").sweep(cfg, { max: 8, until: UNTIL - 30000 })).made; } catch (e) { console.error("cron: chat summaries", e && e.message); }
 
   // ---- the evening report (9:45 PM) -------------------------------------
   // The day in one WhatsApp to the owner after closing: money in and out,
@@ -722,5 +731,5 @@ module.exports = async (req, res) => {
   const took = Date.now() - STARTED;
   console.log(`cron-followup ${took}ms hour=${istHour}${skipped.length ? " skipped=" + skipped.join(",") : ""}` +
     ` sent=${sent} early=${early} acad=${acad ? acad.rung1 + acad.rung3 + acad.rung7 : 0} reengaged=${reengaged} recovered=${recovered} backfilled=${backfilled} lowered=${lowered} regraded=${regraded} noans=${noansSent} hi=${hiNudged} chatleads=${chatLeads}`);
-  return res.status(200).json({ ok: true, health, ms: took, skipped, acad, checked, sent, confirmNags, slaNags, day3, day7, day21, confirmAsked, visited, rated, visit7, visit30, recalls, cycled, briefed, reminded, closing, callNags, recovered, reviewed, backfilled, lowered, regraded, noansSent, hiNudged, chatLeads, early, reengaged, rescued, assigned, overdue, photosMoved, comments, igNudge, swept, adQuiet });
+  return res.status(200).json({ ok: true, health, ms: took, skipped, acad, checked, sent, confirmNags, slaNags, day3, day7, day21, confirmAsked, visited, rated, visit7, visit30, recalls, cycled, briefed, reminded, closing, callNags, recovered, reviewed, backfilled, lowered, regraded, noansSent, hiNudged, chatLeads, early, reengaged, rescued, assigned, overdue, photosMoved, comments, igNudge, swept, adQuiet, summed });
 };
