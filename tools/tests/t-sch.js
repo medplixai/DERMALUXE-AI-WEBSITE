@@ -240,5 +240,19 @@ const tomorrow11 = () => {
   is((dayRows.find((r) => r.ph === "9876500085") || {}).cfWhy, "", "and carries no reason on the day list either");
   is(/ettaledu/.test((dayRows.find((r) => r.ph === "9876500084") || {}).cfWhy || ""), true, "the day list carries the same reason as the week");
 
+  console.log("\n  — a note after the confirm call (desk PDF 2 Dec) —");
+  {
+    const atN = Date.now() + 26 * 3600000;
+    const c = (await S({ a: "create" }, { a: "create", ph: "9876500091", name: "Teja", at: atN, mins: 30, concern: "laser" })).body.appt;
+    is((await S({ a: "cnote" }, { a: "cnote", id: c.id, ph: c.ph, at: c.at, text: "" })).code, 400, "an empty note is refused");
+    const n1 = await S({ a: "cnote" }, { a: "cnote", id: c.id, ph: c.ph, at: c.at, text: "📵 Ettaledu" });
+    await S({ a: "cnote" }, { a: "cnote", id: c.id, ph: c.ph, at: c.at, text: "🕐 Time marchali annaru — Saturday 5 PM" });
+    is([n1.code, n1.body.appt.cnotes.length], [200, 1], "a note is kept on the slot");
+    const wk = (await S({ a: "week" })).body;
+    const row = ((wk.pending || wk.soon || []).find((r) => r.ph === "9876500091")) || {};
+    is([row.cnotes && row.cnotes.length, /^📝 🕐 Time marchali annaru — Saturday 5 PM/.test(row.cfWhy || "")], [2, true], "the slot shows the newest note as its reason, and keeps the earlier one");
+    is(/slot 9876500091 .*Time marchali/.test(h.run(["LRANGE", "staff:audit", "0", "-1"]).join("\n")), true, "and the note is in the team's audit");
+  }
+
   console.log(fails ? `\n${fails} FAILURE(S)` : "\nappointments behave");
 })();

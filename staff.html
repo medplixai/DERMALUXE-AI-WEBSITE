@@ -747,7 +747,9 @@
     .ib-sum.min .p,.ib-sum.min .fl{display:none}
     .ib-sum .ln{display:none;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
     .ib-sum.min .ln{display:block}.ib-sum.min .h .t{display:none}
-    .ib-sum .h{cursor:pointer;min-width:0}
+    .ib-sum .h{cursor:pointer;min-width:0;flex-wrap:wrap;row-gap:4px}
+    .ib-sum .h .meta{white-space:nowrap;font-size:.75rem}
+    .ib-sum .ib-sumtg{margin-left:auto;white-space:nowrap}
     .ib-segs button{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);background:var(--gl-card);border-radius:14px;padding:7px 4px 6px;min-height:52px;font:inherit;cursor:pointer;color:var(--muted);box-shadow:var(--gl-edge),0 1px 2px rgba(18,18,18,.05)}
     .ib-segs button b{font-size:1.15rem;font-weight:700;color:var(--text);line-height:1.1;font-variant-numeric:tabular-nums}
     .ib-segs button span{font-size:.75rem;letter-spacing:.02em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -2777,7 +2779,8 @@
             (canEdit ? '<button class="btn btn--sm btn--gold" data-act="sch-confirm" data-id="' + esc(r.id) + '" data-ph="' + esc(r.ph) + '" data-at="' + r.at + '">✅ Confirm ayindi</button>' : "") +
             '<a class="btn btn--sm btn--call" data-act="call" data-name="' + esc(r.name || "") + '" data-phone="' + esc(r.ph) + '" href="tel:+91' + esc(r.ph) + '">📞 Call</a>' +
             '<a class="btn btn--sm btn--wa" target="_blank" rel="noopener" href="https://wa.me/91' + esc(r.ph) + '">💬 WhatsApp</a>' +
-            "</div></div></article>";
+            (canEdit ? '<button class="btn btn--sm" data-act="sch-cnote" data-id="' + esc(r.id) + '" data-ph="' + esc(r.ph) + '" data-at="' + r.at + '" data-name="' + esc(r.name || r.label || "") + '">📝 Note</button>' : "") +
+            "</div>" + ((r.cnotes || []).length > 1 ? '<details class="meta"><summary>Mundu notes (' + (r.cnotes.length - 1) + ")</summary>" + r.cnotes.slice(0, -1).reverse().map(function (n) { return "<div>• " + esc(n.text) + " — " + esc(String(n.by || "").split(" ")[0]) + ", " + esc(dmyt(n.ts)) + "</div>"; }).join("") + "</details>" : "") + "</div></article>";
         }).join("") + (rows.length > 20 ? '<div class="meta">…inka ' + (rows.length - 20) + "</div>" : "") + "</div>";
     }
     // ---- the day as a grid: one column per doctor, drag to move ----------
@@ -4363,11 +4366,13 @@
       var rd = readBy ? '<span class="meta">👀 ' + esc(String(readBy.by || "").split(" ")[0]) + " · " + esc(ibTime(readBy.ts)) + "</span>" : "";
       if (!sum && (msgs || []).length < 2) { el.classList.add("hide"); return; }
       el.classList.remove("hide");
-      // On a phone the four lines would push the messages off the screen:
-      // there it opens as one line, and a tap shows the rest.
-      if (!el.dataset.folded) { el.dataset.folded = "1"; el.classList.toggle("min", window.innerWidth < 700); }
-      el.innerHTML = '<div class="h" data-act="ib-sumfold">📝 <span class="t">Chat summary</span><span class="ln">' + esc((sum && sum.line) || "Summary") + " ▾</span>" + (stale && sum ? ' <span class="meta">(kotha messages)</span>' : "") + rd +
-        '<button type="button" class="btn btn--sm" data-act="ib-sumre" title="Malli raayi">↻</button></div>' +
+      // Four lines took the chat's place, on a phone and on the desk computer
+      // too (desk PDF 2 Dec, point 1). It opens as one line, with a button to
+      // open and close it, and stays the way the person left it.
+      var sumOpen = false; try { sumOpen = localStorage.getItem("dl_sumopen") === "1"; } catch (e) {}
+      el.classList.toggle("min", !sumOpen);
+      el.innerHTML = '<div class="h" data-act="ib-sumfold">📝 <span class="t">Chat summary</span><span class="ln">' + esc((sum && sum.line) || "Summary") + "</span>" + (stale && sum ? ' <span class="meta">(kotha messages)</span>' : "") + rd +
+        '<button type="button" class="btn btn--sm ib-sumtg" data-act="ib-sumfold">' + (sumOpen ? "▴ Daachu" : "▾ Chudandi") + '</button><button type="button" class="btn btn--sm" data-act="ib-sumre" title="Malli raayi">↻</button></div>' +
         (sum ? (sum.points || []).map(function (p) { return '<div class="p">' + esc(p) + "</div>"; }).join("") +
           ((sum.flags || []).length ? '<div class="fl">' + sum.flags.map(function (f) { return "<span>⚠️ " + esc(f) + "</span>"; }).join("") + "</div>" : "")
           : '<div class="p meta">Summary raastunna…</div>');
@@ -4378,7 +4383,7 @@
         if (ib.phone !== phone || !j.sum) return;
         var t = (ib.threads || []).filter(function (x) { return x.phone === phone; })[0]; if (t) { t.sum = j.sum.line; }
         var el = $("ibSum"); if (!el) return;
-        var hd = el.querySelector(".h"); if (hd) { var lnEl = hd.querySelector(".ln"); if (lnEl) lnEl.textContent = j.sum.line + " ▾"; }
+        var hd = el.querySelector(".h"); if (hd) { var lnEl = hd.querySelector(".ln"); if (lnEl) lnEl.textContent = j.sum.line; }
         var keep = hd ? hd.outerHTML.replace(/ <span class="meta">\(kotha messages\)<\/span>/, "") : "";
         el.innerHTML = keep + (j.sum.points || []).map(function (p) { return '<div class="p">' + esc(p) + "</div>"; }).join("") +
           ((j.sum.flags || []).length ? '<div class="fl">' + j.sum.flags.map(function (f) { return "<span>⚠️ " + esc(f) + "</span>"; }).join("") + "</div>" : "");
@@ -7521,7 +7526,13 @@
       // The same confirm, from the lead card on the call list.
       if (el.dataset.act === "dash-reload") { haptic(); loadDash(true); return; }
       if (el.dataset.act === "ib-sumre") { haptic(); if (ib.phone) { var sb = $("ibSum").querySelectorAll(".p,.fl"); sb.forEach(function (x) { x.remove(); }); $("ibSum").insertAdjacentHTML("beforeend", '<div class="p meta">Summary raastunna…</div>'); askSum(ib.phone, true); } return; }
-      if (el.dataset.act === "ib-sumfold") { $("ibSum").classList.toggle("min"); return; }
+      if (el.dataset.act === "ib-sumfold") {
+        var sm = $("ibSum"); sm.classList.toggle("min");
+        var nowOpen = !sm.classList.contains("min");
+        try { localStorage.setItem("dl_sumopen", nowOpen ? "1" : "0"); } catch (e) {}
+        var tg = sm.querySelector(".ib-sumtg"); if (tg) tg.textContent = nowOpen ? "▴ Daachu" : "▾ Chudandi";
+        return;
+      }
       // An action on the dashboard opens the screen where it is done; the call
       // list for anything about leads.
       if (el.dataset.act === "dash-go") {
@@ -7541,6 +7552,29 @@
         return;
       }
       // The confirm call was made and the patient said they are coming.
+      // After a confirm call that did not end in "vastanu": what happened, in
+      // a tap or a line (desk PDF 2 Dec, point 2).
+      if (el.dataset.act === "sch-cnote") {
+        var cw = document.createElement("div"); cw.className = "sheet open";
+        var QUICK = ["📵 Ettaledu", "🔁 Malli call cheyyamannaru", "🕐 Time marchali annaru", "🤔 Alochistunnaru", "❌ Raaru annaru", "📴 Switch off"];
+        cw.innerHTML = '<div class="sheet-bg"></div><div class="sheet-in"><div class="sheet-grip"></div><h2>📝 ' + esc(el.dataset.name || "Patient") + " — call note</h2>" +
+          '<div class="pwrow" style="gap:7px;margin:8px 0">' + QUICK.map(function (q) { return '<button type="button" class="pw" style="padding:8px 12px;font-size:.84rem" data-q="' + esc(q) + '">' + esc(q) + "</button>"; }).join("") + "</div>" +
+          '<input id="cnoteTx" maxlength="200" placeholder="Em annaru? (ex. Saturday 5 PM ki marchamannaru)" style="width:100%;margin-bottom:10px;background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:11px 13px" />' +
+          '<button class="btn btn--gold" id="cnoteSave" style="width:100%">Save</button><button class="btn btn--sm" data-close="1" style="margin-top:9px;width:100%">Vaddu</button></div>';
+        document.body.appendChild(cw);
+        var tx = cw.querySelector("#cnoteTx");
+        cw.querySelectorAll("[data-q]").forEach(function (qb) { qb.onclick = function () { tx.value = tx.value ? qb.dataset.q + " — " + tx.value.replace(/^[^—]*— /, "") : qb.dataset.q; tx.focus(); }; });
+        cw.addEventListener("click", function (ev) { if (ev.target.classList.contains("sheet-bg") || ev.target.closest("[data-close]")) cw.remove(); });
+        cw.querySelector("#cnoteSave").onclick = function () {
+          var t = (tx.value || "").trim(); if (t.length < 2) { tx.focus(); return; }
+          this.disabled = true;
+          schapi("cnote", { id: el.dataset.id, ph: el.dataset.ph, at: Number(el.dataset.at), text: t })
+            .then(function () { cw.remove(); toast("Note save ayindi 📝"); return loadSchedule(true); })
+            .catch(function (x) { toast(x.message); cw.querySelector("#cnoteSave").disabled = false; });
+        };
+        setTimeout(function () { tx.focus(); }, 60);
+        return;
+      }
       if (el.dataset.act === "sch-confirm") {
         el.disabled = true;
         schapi("confirm", { id: el.dataset.id, ph: el.dataset.ph, at: Number(el.dataset.at) })

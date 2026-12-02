@@ -264,6 +264,8 @@ const shape = (a) => ({
   // call), and when the cron asked the desk "vacharu aa?" for a slot that
   // has passed — so the screen can show the question instead of hiding the row.
   cfBy: a.cfBy || "", cfVia: a.cfVia || "", ask: Number(a.ask) || 0,
+  // What the desk wrote after a confirm call (desk PDF 2 Dec, point 2).
+  cnotes: Array.isArray(a.cnotes) ? a.cnotes.slice(-5) : [],
 });
 
 // Why a booking is still "confirm kaledu", in one line the receptionist can
@@ -290,6 +292,9 @@ async function deskByPhone(cfg, phones) {
 }
 function cfWhyOf(a, desk) {
   if (a.cf || (a.status && a.status !== "booked")) return "";
+  // The desk's own note on this slot, after the booking, says it best.
+  const cn = Array.isArray(a.cnotes) && a.cnotes.length ? a.cnotes[a.cnotes.length - 1] : null;
+  if (cn && (!a.ts || Number(cn.ts) >= Number(a.ts))) return `📝 ${cn.text} — ${String(cn.by || "").split(" ")[0]}, ${new Date(cn.ts).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" })}`;
   const d = (desk || {})[digits10(a.ph)] || {};
   const ageMin = a.ts ? Math.round((Date.now() - a.ts) / 60000) : null;
   const since = (m) => m >= 1440 ? `${Math.round(m / 1440)} rojulu` : m >= 60 ? `${Math.round(m / 60)} gantalu` : `${m} nimishalu`;
@@ -616,6 +621,20 @@ module.exports = async (req, res) => {
   // The desk rang and the patient said yes. Until now "confirmed" could only
   // be set by the patient tapping a WhatsApp button; a call that ended in
   // "vastanu" had nowhere to go, so the row kept nagging (9 Nov).
+  // A note after a confirm call that did not end in "vastanu" — ettaledu,
+  // malli call cheyyamannaru, time marchali — kept on the slot itself (desk
+  // PDF 2 Dec, point 2: "call ayaka note rasukunalay option kavali"). The
+  // last five are kept; each is also in the team's audit.
+  if (a === "cnote") {
+    const text = clean(b.text, 200);
+    if (text.length < 2) return json(res, 400, { error: "Note raayandi" });
+    const next = Object.assign({}, cur, { cnotes: (Array.isArray(cur.cnotes) ? cur.cnotes : []).concat([{ ts: Date.now(), by: me.name, text }]).slice(-5) });
+    await replace(cfg, found.raw, next);
+    await guard.kvCommand(cfg, ["LPUSH", "staff:audit", JSON.stringify({ ts: Date.now(), by: me.name, phone: me.phone, what: `slot ${digits10(cur.ph)} ${istDay(cur.at)} ${istTime(cur.at)}: ${text}`.slice(0, 200) })]).catch(() => {});
+    await guard.kvCommand(cfg, ["LTRIM", "staff:audit", "0", "199"]).catch(() => {});
+    return json(res, 200, { ok: true, appt: shape(next) });
+  }
+
   if (a === "confirm") {
     const next = Object.assign({}, cur, { cf: true, cfAt: Date.now(), cfBy: me.name, cfVia: "desk" });
     await replace(cfg, found.raw, next);

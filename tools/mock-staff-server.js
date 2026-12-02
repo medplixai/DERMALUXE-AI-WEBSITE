@@ -473,6 +473,7 @@ http.createServer((req, res) => {
       const r = global.mockSch.find((x) => x.id === body.id);
       if (a === "move" && r) { r.at = body.at; }
       if (a === "confirm" && r) { r.cf = true; r.cfAt = Date.now(); r.cfBy = "Owner"; r.cfVia = "desk"; }
+      if (a === "cnote" && r) { r.cnotes = (r.cnotes || []).concat([{ ts: Date.now(), by: "Owner (mock)", text: body.text }]).slice(-5); r.cfWhy = "📝 " + body.text + " — Owner"; }
       // As the real server does: done / noshow leaves the sheet for appt:done.
       if (a === "status" && r) { r.status = body.status; if (body.status === "done" || body.status === "noshow") r.filed = true; }
       if (a === "assign" && r) { r.staff = body.staff; r.staffName = body.staffName; }
