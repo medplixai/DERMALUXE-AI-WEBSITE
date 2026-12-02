@@ -55,6 +55,10 @@ const is = (got, want, what) => { const ok = JSON.stringify(got) === JSON.string
   const sw = await h.load("_chatsum").sweep(cfg, { max: 5 });
   is([sw.made, asked], [1, 3], "the hourly sweep writes the ones missing (the other chat), not the one already done");
 
+  const CS = h.load("_chatsum");
+  const cut = CS.extractJson('{"line": "Hair fall · Eluru", "points": ["👤 Patient: hair fall", "🤖 Agent: slot off');
+  is([cut.line, cut.points.length], ["Hair fall · Eluru", 1], "a summary answer cut short still gives its line and its whole points");
+
   console.log("\n  — the agent review that showed raw JSON (30 Nov) —");
   const R = h.load("_review");
   const broken = '{"score": 72, "summary": "Price questions anni owner rule prakaram handle chesaru — treatment price evaru cheppaledu · Pedda problem: duplicate messages", "findings": [{"phone": "1234", "who": "Ravi", "severity": "high", "issue": "same slot twice", "fix": "one message"}, {"phone": "99", "who": "X", "issue": "cut off here';

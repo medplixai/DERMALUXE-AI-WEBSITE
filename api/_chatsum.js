@@ -30,11 +30,23 @@ Write in simple Tenglish (Telugu words in English letters), the way the desk tal
 
 Facts only from the chat; never invent a time, a price or a name. Every point under 160 characters.`;
 
+// The answer is JSON, but not always whole: twice on 2 Dec it was cut short
+// or carried a stray quote. Whatever can be read is kept — the line and each
+// point that is a complete string.
 function extractJson(text) {
   const t = String(text || "").replace(/```json|```/g, "").trim();
   const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  if (a < 0 || b <= a) return null;
-  return parse(t.slice(a, b + 1), null) || parse(t.slice(a, b + 1).replace(/\r?\n/g, " "), null);
+  if (a >= 0 && b > a) {
+    const whole = parse(t.slice(a, b + 1), null) || parse(t.slice(a, b + 1).replace(/\r?\n/g, " "), null);
+    if (whole) return whole;
+  }
+  const flat = t.replace(/\r?\n/g, " ");
+  const str = (m) => { try { return JSON.parse('"' + m + '"'); } catch (e) { return m; } };
+  const line = flat.match(/"line"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  if (!line) return null;
+  const pts = [], pm = flat.match(/"points"\s*:\s*\[([^\]]*)/);
+  if (pm) for (const m of pm[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)) pts.push(str(m[1]));
+  return { line: str(line[1]), points: pts, flags: [] };
 }
 
 async function read(cfg, phone) {
@@ -63,7 +75,7 @@ async function make(cfg, phone, opts) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: process.env.AI_FAST_MODEL || "claude-sonnet-5", max_tokens: 700, system: PROMPT,
+    body: JSON.stringify({ model: process.env.AI_FAST_MODEL || "claude-sonnet-5", max_tokens: 1200, system: PROMPT,
       messages: [{ role: "user", content: `Patient's WhatsApp name: ${name || "unknown"}. Today (Eluru): ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}.\n\n${lines}` }] }),
   });
   if (!r.ok) { if (r.status !== 200) await require("./_notify.js").aiFailed(r).catch(() => {}); throw new Error("chat summary: model " + r.status); }
@@ -93,7 +105,9 @@ async function sweep(cfg, opts) {
     if (made >= max || (until && Date.now() > until)) break;
     const s = have[ten(t.phone)];
     if (s && s.upTo >= Number(t.ts)) continue;
-    try { if (await make(cfg, t.phone)) made++; } catch (e) { console.error("chatsum:", e && e.message); break; }
+    // A model that is down stops the sweep; one answer that cannot be read
+    // only skips that chat (2 Dec: one unreadable answer ended the hour's run).
+    try { if (await make(cfg, t.phone)) made++; } catch (e) { console.error("chatsum:", e && e.message); if (/model \d/.test(String(e && e.message))) break; }
   }
   return { made };
 }
