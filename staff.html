@@ -1155,7 +1155,7 @@
         <div class="stat" data-act="tile-seats" role="button" tabindex="0"><b id="sSeats"></b><span>Academy seats</span></div>
         <!-- Appointments that really happened, with the doctor (owner PDF 11 Nov,
              point 2). Tap: the list opens under the tiles; tap again: it closes. -->
-        <div class="stat" data-act="tile-done" role="button" tabindex="0" aria-expanded="false"><b id="sDone"></b><span>✅ Dr tho ayina appts</span><small id="sDoneSub"></small></div>
+        <div class="stat" data-act="tile-done" role="button" tabindex="0" aria-expanded="false"><b id="sDone"></b><span>✅ Clinic ki vacharu</span><small id="sDoneSub"></small></div>
       </div>
       <div id="doneList" class="donelist hide" aria-live="polite"></div>
 
@@ -1851,15 +1851,23 @@
       // many are called and how many still wait.
       $("sTodayDone").innerHTML = [todayAll ? (todayDone ? "✓ " + todayDone + " call ayyayi" : "") + (today ? (todayDone ? " · " : "") + "<b>" + today + " inka call cheyyali</b>" : (todayDone ? " · anni ayyayi 👏" : "")) : "",
         acadToday ? '<u data-act="seg-go" data-seg="today" data-cat="">' + (today - acadToday) + ' clinic</u> · <u data-act="seg-go" data-seg="today" data-cat="academy">' + acadToday + " academy</u>" : ""].filter(Boolean).join(" · ");
-      $("sToday").textContent = todayAll; $("sHot").textContent = hot; $("sAppt").textContent = d.appts.filter(function (a) { return a.at > Date.now(); }).length;
+      // One person at one time is one appointment, however many rows were
+      // written for it (2 Dec: Bindu at 10 AM five times, counted five).
+      var upAppts = {}; d.appts.forEach(function (a) { if (a.at > Date.now()) upAppts[String(a.ph || "").slice(-10) + "|" + a.at] = 1; });
+      var upN = Object.keys(upAppts).length;
+      $("sToday").textContent = todayAll; $("sHot").textContent = hot; $("sAppt").textContent = upN;
       $("sSeats").textContent = d.academy.booked + "/10";
       // Visits that happened in the last 30 days, with the doctor. An older
       // cached payload has no apptsDone, hence the guard.
       var dn = (d.apptsDone || []), dnDoc = dn.filter(function (a) { return a.doc; });
-      if ($("sDone")) { $("sDone").textContent = dnDoc.length; $("sDoneSub").textContent = "gata 30 rojulu" + (dn.length > dnDoc.length ? " · +" + (dn.length - dnDoc.length) + " doctor assign ledu" : ""); }
+      // "0" over 62 visits, because nobody had picked the doctor (2 Dec). The
+      // number is the visits; the line under it says how many have a doctor.
+      if ($("sDone")) { $("sDone").textContent = dn.length; $("sDoneSub").textContent = "gata 30 rojulu · Dr assign: " + dnDoc.length + (dn.length > dnDoc.length ? " (" + (dn.length - dnDoc.length) + " ki ledu)" : ""); }
       if ($("doneList") && !$("doneList").classList.contains("hide")) drawDone();
-      $("nLeads").textContent = d.leads.filter(function (l) { return l.status === "new" && !l.low; }).length;
-      $("nAppts").textContent = d.appts.filter(function (a) { return a.at > Date.now(); }).length;
+      // The badge counted rows with status "new" (45) beside "Ippude call 54"
+      // (2 Dec): two numbers for one question. It is the call list now.
+      $("nLeads").textContent = hot;
+      $("nAppts").textContent = upN;
       // The badge counted academy enquiries, and was read as seats — "3 + 1
       // booked, but Academy says 5" (14 Nov, point 4). It shows the seats
       // booked in the running batch, the same number as the seats tile and the
@@ -2038,7 +2046,10 @@
     var more = { total: 0, loaded: 0, busy: false, wantAll: false };
     function moreInit(d) {
       more.total = Number(d.leadsTotal || (d.leads || []).length);
-      more.loaded = (d.leads || []).length;
+      // Rows read from the book, not cards on the screen: the first load also
+      // carries older leads who are owed a call (2 Dec), and counting those
+      // would make the next page start past rows nobody has seen.
+      more.loaded = d.leadsMore ? Number(d.leadsPageN != null ? d.leadPage || 200 : (d.leads || []).length) : more.total;
     }
     function moreLeft() { return Math.max(0, more.total - more.loaded); }
     function loadRest(why) {
@@ -2051,8 +2062,9 @@
           var have = {};
           state.data.leads.forEach(function (l) { have[l.key] = 1; });
           (j.leads || []).forEach(function (l) { if (!have[l.key]) state.data.leads.push(l); });
-          more.loaded = Math.max(more.loaded + (j.leads || []).length, state.data.leads.length);
+          more.loaded = more.loaded + (j.leads || []).length;
           more.total = Number(j.leadsTotal || more.total);
+          if (!j.more) more.loaded = more.total;
           if (j.more && (j.leads || []).length) return step();
         });
       };
@@ -2308,7 +2320,7 @@
       Array.from($("fDays").options).forEach(function (o) {
         if (!o.dataset.label) o.dataset.label = o.textContent;
         var from = Number(o.value) === 1 ? t00.getTime() : Number(o.value) >= 365 ? 0 : Date.now() - Number(o.value) * 86400000;
-        o.textContent = o.dataset.label + " (" + base.filter(function (l) { return l.ts >= from; }).length + ")";
+        o.textContent = o.dataset.label + " (" + base.filter(function (l) { return l.ts >= from; }).length + (Number(o.value) >= 365 && moreLeft() ? "+" : "") + ")";
       });
       // The period picker (Today / 7 / 30 days) narrowed the list but not the
       // counts on the chips, so "Last 7 days" still said "Ippude call 31" over
@@ -2323,7 +2335,7 @@
       var inPeriod = function (l) { return l.ts >= since || (l.outcome === "followup" && (l.status === "new" || l.status === "contacted")); };
       var lm0 = $("lmN0"), lm1 = $("lmN1");
       var clinicShown = clinicPeople.filter(inPeriod).length, acadShown = acadPeople.filter(inPeriod).length;
-      if (lm0) lm0.textContent = clinicShown ? String(clinicShown) : "";
+      if (lm0) lm0.textContent = clinicShown ? String(clinicShown) + (days >= 365 && !dPick && moreLeft() ? "+" : "") : "";
       if (lm1) lm1.textContent = acadShown ? String(acadShown) : "";
       var hiddenByPeriod = days < 365 ? (acadMode ? acadPeople.length - acadShown : clinicPeople.length - clinicShown) : 0;
       var periodLine = hiddenByPeriod > 0 ? '<div class="fu-due"><span>📅 <b>' + esc($("fDays").options[$("fDays").selectedIndex].dataset.label || "") + "</b> matrame — inka " + hiddenByPeriod + " " + (acadMode ? "academy" : "clinic") + " leads ee period bayata unnayi</span>" +
@@ -2337,7 +2349,7 @@
       var counts = [base.filter(isHotLead).length, base.filter(function (l) { return todayPending(l, t00.getTime()); }).length,
         base.filter(function (l) { return (l.status === "new" || l.status === "contacted") && !l.low; }).length, base.filter(isMine).length,
         base.filter(isUntouched).length, base.filter(isBooked).length, base.filter(isFu).length, base.length, base.filter(igOnly).length];
-      counts.forEach(function (n, i) { var el = $("segN" + i); if (el) el.textContent = n ? String(n) : ""; });
+      counts.forEach(function (n, i) { var el = $("segN" + i); if (el) el.textContent = n ? String(n) + (i === 7 && moreLeft() ? "+" : "") : ""; });
       var catBase = base.filter(function (l) { return l.type !== "job"; });
       ["skin", "hair", "ht"].forEach(function (c, i) {
         var pool = c === "academy" ? people : catBase;

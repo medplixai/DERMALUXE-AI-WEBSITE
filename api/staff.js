@@ -422,12 +422,35 @@ async function dataPayload(cfg, me, knownRoles, reqQuery) {
     may("academy.view") ? guard.kvCommand(cfg, ["LLEN", "acad:st:list"]).catch(() => ({})) : Promise.resolve({}),
   ]);
   if (sc) page.leads = page.leads.filter(br.keep(sc));
-  const leads = page.leads;
+  const pageN = page.leads.length;
   const now = Date.now();
   const appts = (ar.result || []).map((s) => { try { return JSON.parse(s); } catch (e) { return null; } })
     .filter((a) => a && a.at && a.at > now - 12 * 3600000 && a.at < now + 30 * 86400000)
     .filter(br.keep(sc))
     .sort((a, b) => a.at - b.at);
+  // The first load is the newest 200 enquiries — on 2 Dec, back to 23 Nov.
+  // Anybody older who is owed a call today was not on the Ippude call list at
+  // all unless somebody pressed "load all": 24 follow-ups that had come due
+  // and 24 unanswered calls still inside their fortnight. They come with the
+  // first load now, behind the page, marked so the list knows.
+  try {
+    if (page.more && caps0 && (caps0.includes("*") || caps0.includes("leads.view"))) {
+      const older = await leadPage(cfg, LEAD_PAGE, 600);
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(now));
+      const slotted = new Set(appts.filter((a) => a.at > now && !a.cf && (!a.by || a.by === "AI agent")).map((a) => String(a.ph || "").slice(-10)));
+      const have = new Set(page.leads.map((l) => l.key));
+      const owed = (l) => {
+        if (have.has(l.key) || l.optedOut || !l.phone || !(l.status === "new" || l.status === "contacted")) return false;
+        if (slotted.has(l.phone)) return true;
+        if (l.outcome === "followup") return !!l.fu && l.fu <= today;
+        if (l.outcome === "callback") return true;
+        if (l.outcome === "noanswer") return now - Number(l.ts || 0) < 14 * 86400000;
+        return false;
+      };
+      for (const l of (sc ? older.leads.filter(br.keep(sc)) : older.leads)) if (owed(l)) { l.olderPage = 1; page.leads.push(l); have.add(l.key); }
+    }
+  } catch (e) { console.error("staff: older callable leads", e && e.message); }
+  const leads = page.leads;
   // Appointments that really happened in the last 30 days, with whom (owner
   // PDF 11 Nov, point 2: "successfully completed appointments with Dr", as a
   // tile). The rule is the weekly report's: v=1, or status done/arrived, and
@@ -472,7 +495,7 @@ async function dataPayload(cfg, me, knownRoles, reqQuery) {
     try { const ph = digits10((JSON.parse(raw) || {}).phone); if (ph) ptPhones.add(ph); } catch (e) {}
   }
   const counts = { patients: ptPhones.size, students: Math.max(0, Number((studN || {}).result) || 0) };
-  return { me: Object.assign({}, me, { caps, roleLabel: roles[rk].label, roleTe: roles[rk].te }), roles, capList: CAPS, capTe: CAP_TE, capGroups: CAP_GROUPS, leads, leadsTotal: page.leadsTotal, leadsMore: page.more, leadPage: LEAD_PAGE, statuses: STATUSES, appts, apptsDone, academy: { booked: allow("academy.view") ? booked : 0, left: allow("academy.view") ? 10 - booked : 0, leads: academy }, counts, today, queue, dailyOn: String(en.result || "1") !== "0", reviews, team, owners: can(me, "team.manage", roles) ? ownerPhones() : undefined, ts: now,
+  return { me: Object.assign({}, me, { caps, roleLabel: roles[rk].label, roleTe: roles[rk].te }), roles, capList: CAPS, capTe: CAP_TE, capGroups: CAP_GROUPS, leads, leadsTotal: page.leadsTotal, leadsMore: page.more, leadsPageN: pageN, leadPage: LEAD_PAGE, statuses: STATUSES, appts, apptsDone, academy: { booked: allow("academy.view") ? booked : 0, left: allow("academy.view") ? 10 - booked : 0, leads: academy }, counts, today, queue, dailyOn: String(en.result || "1") !== "0", reviews, team, owners: can(me, "team.manage", roles) ? ownerPhones() : undefined, ts: now,
     branches: br.multi() ? br.list() : undefined, branch: sc || undefined };
 }
 
