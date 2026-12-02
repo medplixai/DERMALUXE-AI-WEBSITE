@@ -72,5 +72,11 @@ console.log("\n  — an open screen keeps up —");
 console.log("\n  — the leads tile —");
 is(/\$\("sToday"\)\.textContent = todayAll;/.test(html) && /<span>Ivala leads<\/span>/.test(html) && /inka call cheyyali<\/b>/.test(html), true, "\"Ivala leads\" shows everyone who wrote today, with how many still wait under it (2 Dec: it said 0 over eight leads)");
 
+console.log("\n  — desk PDF 2 Dec —");
+is(/if \(seg === "today"\) return todayAny\(l, t00\.getTime\(\)\)/.test(html) && /function todayAny\(l, t0\) \{ return \(l\.ts \|\| 0\) >= t0 && !!l\.phone; \}/.test(html), true, "tapping \"Ivala leads\" lists everyone who wrote today, called or not, clinic or academy");
+is(/people\.filter\(function \(l\) \{ return todayAny\(l, t00\.getTime\(\)\); \}\)\.length/.test(html), true, "and the Ee roju chip counts the same people as the tile");
+is(/id="q" type="search"[^>]*readonly onfocus="this\.removeAttribute\('readonly'\)"/.test(html), true, "the browser cannot fill the search box with the owner's number");
+is(/OUT_WHERE\[o\]/.test(html) && /noanswer: "Not answering lo; 3 gantala tarvata malli Ippude call lo vastundi"/.test(html), true, "after a call result, the desk is told which list the lead went to");
+
 console.log(fails ? `\n${fails} FAILURE(S)` : "\nthe slots get their call");
 process.exit(fails ? 1 : 0);

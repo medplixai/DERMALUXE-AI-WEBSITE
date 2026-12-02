@@ -1179,7 +1179,7 @@
 
       <section id="t-leads">
         <div class="filters">
-          <input id="q" type="search" name="dl-lead-find" autocomplete="off" placeholder="Search name / phone / concern" />
+          <input id="q" type="search" name="dl-lead-find" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="Search name / phone / concern" />
           <select id="fStatus"><option value="">All status</option><option value="new">New</option><option value="contacted">Contacted</option><option value="o:noanswer">📵 Not answering</option><option value="fu:due">📅 Follow-up — ivala / late</option><option value="o:followup">📅 Need follow up (anni)</option><option value="o:thinking">🤔 Consultation kosam alochistunnaru</option><option value="o:notinterested">🚫 Not interested</option><option value="o:notravel">🚗 Not willing to travel</option><option value="booked">Booked</option><option value="visited">Visited</option><option value="closed">Closed</option><optgroup label="🎓 Academy"><option value="o:a_enquiry">📋 Slot / course gurinchi adigaru</option><option value="o:a_waiting">⏳ Slot confirmation kosam waiting</option><option value="o:a_process">🔄 Under process</option><option value="o:a_paypend">💳 Payment pending</option><option value="o:a_booked">🎟 Slot booked</option><option value="o:a_paid">✅ Payment done &amp; slot confirmed</option></optgroup></select>
           <select id="fSrc"><option value="">All sources</option><option value="whatsapp">WhatsApp</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="web">Website</option><option value="walkin">Walk-in / call</option></select>
           <select id="fDays"><option value="7">Last 7 days</option><option value="1">Today</option><option value="30">Last 30 days</option><option value="365" selected>All</option></select>
@@ -1849,6 +1849,7 @@
       });
       var firstTab = document.querySelector(".tab:not(.hide)");
       if (firstTab && !document.querySelector(".tab.on:not(.hide)")) firstTab.click();
+      if ($("q") && d.me && d.me.phone && $("q").value.replace(/\D/g, "").slice(-10) === String(d.me.phone).slice(-10)) $("q").value = "";
       var dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
       // People, not rows: the tile said "4" over a list of three because one
       // person had enquired twice that morning (11 Nov, point 4).
@@ -1871,7 +1872,7 @@
       // number is now everyone who wrote today; the line under it says how
       // many are called and how many still wait.
       $("sTodayDone").innerHTML = [todayAll ? (todayDone ? "✓ " + todayDone + " call ayyayi" : "") + (today ? (todayDone ? " · " : "") + "<b>" + today + " inka call cheyyali</b>" : (todayDone ? " · anni ayyayi 👏" : "")) : "",
-        acadToday ? '<u data-act="seg-go" data-seg="today" data-cat="">' + (today - acadToday) + ' clinic</u> · <u data-act="seg-go" data-seg="today" data-cat="academy">' + acadToday + " academy</u>" : ""].filter(Boolean).join(" · ");
+        acadToday ? (today - acadToday) + " clinic · " + acadToday + " academy" : ""].filter(Boolean).join(" · ");
       // One person at one time is one appointment, however many rows were
       // written for it (2 Dec: Bindu at 10 AM five times, counted five).
       var upAppts = {}; d.appts.forEach(function (a) { if (a.at > Date.now()) upAppts[String(a.ph || "").slice(-10) + "|" + a.at] = 1; });
@@ -2163,6 +2164,7 @@
     // is logged or a status picked, the lead moves to that status's own list
     // (14 Nov, point 4), and an Instagram or Facebook comment with no number
     // is not a lead to ring (14 Nov, point 3) — it has its own Insta / FB group.
+    function todayAny(l, t0) { return (l.ts || 0) >= t0 && !!l.phone; }
     function todayPending(l, t0) { return (l.ts || 0) >= t0 && !!l.phone && l.status === "new" && !l.outcome && !l.lastCall && !l.low; }
     function needsCallAcad(l) { return !!callWhy(l, true); }
     function dayStartMs() { var t = new Date(); t.setHours(0, 0, 0, 0); return t.getTime(); }
@@ -2367,7 +2369,7 @@
       var isMine = function (l) { return l.owner && l.owner === myPhone && (l.status === "new" || l.status === "contacted"); };
       var isBooked = function (l) { return l.status === "booked" || l.status === "visited"; };
       var isFu = function (l) { return l.outcome === "followup" && (l.status === "new" || l.status === "contacted"); };
-      var counts = [base.filter(isHotLead).length, base.filter(function (l) { return todayPending(l, t00.getTime()); }).length,
+      var counts = [base.filter(isHotLead).length, people.filter(function (l) { return todayAny(l, t00.getTime()); }).length,
         base.filter(function (l) { return (l.status === "new" || l.status === "contacted") && !l.low; }).length, base.filter(isMine).length,
         base.filter(isUntouched).length, base.filter(isBooked).length, base.filter(isFu).length, base.length, base.filter(igOnly).length];
       counts.forEach(function (n, i) { var el = $("segN" + i); if (el) el.textContent = n ? String(n) + (i === 7 && moreLeft() ? "+" : "") : ""; });
@@ -2389,7 +2391,11 @@
       });
       var list = people.filter(function (l) {
         if (seg === "call" && !isHotLead(l)) return false;
-        if (seg === "today" && !todayPending(l, t00.getTime())) return false;
+        // Everyone who wrote today — called or not, clinic or academy — the
+        // same people the "Ivala leads" tile counts (desk PDF 2 Dec, point 1:
+        // the tile said 15 and the list showed nothing, because the list held
+        // only the ones nobody had called, and only on one side).
+        if (seg === "today") return todayAny(l, t00.getTime()) && (!q || (String(l.name) + " " + String(l.phone) + " " + String(l.concern) + " " + String(l.message)).toLowerCase().indexOf(q) !== -1);
         if (seg === "open" && (!(l.status === "new" || l.status === "contacted") || l.low)) return false;
         if (seg === "mine" && !isMine(l)) return false;
         if (seg === "wait" && !isUntouched(l)) return false;
@@ -2408,6 +2414,7 @@
         if (q && (String(l.name) + " " + String(l.phone) + " " + String(l.concern) + " " + String(l.message)).toLowerCase().indexOf(q) === -1) return false;
         return true;
       }).sort(function (a, b) {
+        if (seg === "today") { var pa = todayPending(a, t00.getTime()) ? 0 : 1, pb = todayPending(b, t00.getTime()) ? 0 : 1; return pa - pb || b.ts - a.ts; }   // still to call on top
         if (seg === "wait") return (a.ts || 0) - (b.ts || 0);          // longest wait first
         if (seg === "fu") return String(a.fu || "").localeCompare(String(b.fu || ""));   // soonest follow-up first
         // Ettanivi: paata date paina, kotthavi kindaki — the oldest unanswered
@@ -2439,6 +2446,10 @@
       var banner = due && seg !== "fu" ? '<div class="fu-due"><span>📅 <b>Ivala ' + due + " follow-up" + (due > 1 ? "s" : "") + "</b> cheyyali</span>" +
         '<button class="btn btn--sm btn--gold" data-act="seg-go" data-seg="fu">Chudandi</button></div>' : "";
       var whyLine = "";
+      if (seg === "today") {
+        var tdAll = people.filter(function (l) { return todayAny(l, t00.getTime()); }), tdWait = tdAll.filter(function (l) { return todayPending(l, t00.getTime()); }).length;
+        whyLine = '<div class="callwhy">📅 Ivala <b>' + tdAll.length + "</b> leads — <b>" + (tdAll.length - tdWait) + "</b> call / status ayyayi" + (tdWait ? " · <b>" + tdWait + "</b> inka call cheyyali (paina unnayi)" : " · anni ayyayi 👏") + "</div>";
+      }
       if (seg === "call") {
         var wc = {}; base.forEach(function (l) { var w = callWhy(l, acadMode); if (w) wc[w] = (wc[w] || 0) + 1; });
         var parts = CALL_WHY.filter(function (x) { return wc[x[0]]; }).map(function (x) { return "<b>" + wc[x[0]] + "</b> " + x[1]; });
@@ -6645,13 +6656,18 @@
       { k: "notinterested", label: "🚫 Vaddannaru", note: "Call — interest ledu" },
     ];
     // One write for what the call came to; the server sets the stage from it.
+    var OUT_WHERE = { noanswer: "Not answering lo; 3 gantala tarvata malli Ippude call lo vastundi", callback: "Repu Ippude call lo vastundi", followup: "Follow-up lo; aa roju Ippude call lo vastundi",
+      booked: "Book ayinavi lo undi", thinking: "Alochistunnaru lo undi", notinterested: "Not interested lo undi", notravel: "Travel cheyyaleru lo undi", dnd: "Calls vaddu — list nunchi teesesam" };
     function saveOutcome(key, o, fu, extraNote) {
       var lead = (state.data.leads || []).filter(function (x) { return x.key === key; })[0];
       var o2 = OUTCOMES.concat(ACAD_OUTCOMES).filter(function (x) { return x.k === o; })[0];
       var text = [o2 ? o2.note : "Call chesamu", fu ? "next " + dmy(fu) : "", extraNote].filter(Boolean).join(" — ").slice(0, 380);
       if (lead) { lead.outcome = o; lead.fu = fu || ""; lead.status = OUT_STATUS[o]; lead.lastCall = Date.now(); lead.notes = [{ ts: Date.now(), by: state.data.me.name, text: text }].concat(lead.notes || []); renderLeads(); saveCache(state.data); }
       return Promise.all([api("note", { key: key, text: text, at: Date.now() }), api("outcome", { key: key, outcome: o, fu: fu || "", at: Date.now() })])
-        .then(function () { toast(OUT_LABEL[o] + (fu ? " · " + dmy(fu) : "")); return load(true); })
+        // Where the lead went, so it does not look lost (desk PDF 2 Dec, point
+        // 2: "Call button click chestu unte lead miss ayipotundi" — it had
+        // left Ippude call for its own list, as it should, without a word).
+        .then(function () { toast(OUT_LABEL[o] + (fu ? " · " + dmy(fu) : "") + " → " + (OUT_WHERE[o] || "Contacted list lo undi")); return load(true); })
         .catch(function (e) { toast(e.message); load(true).catch(function () {}); });
     }
     // Follow-up: a date, then save.
