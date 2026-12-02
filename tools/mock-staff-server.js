@@ -244,7 +244,7 @@ http.createServer((req, res) => {
     const day = (i) => new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
     return send(200, { ok: true, ts: Date.now(), day: day(0),
       today: { leads: 14, adLeads: 9, slots: 5, came: 3, noshow: 1 }, yday: { leads: 36, adLeads: 23, slots: 9, came: 6, noshow: 2 }, avg: { leads: 26.4, adLeads: 12.1, slots: 7, came: 4.3, noshow: 2.1 },
-      money: { today: 18500, yday: 42300, avg: 31200, week: 218400 },
+      money: { any: true, today: 18500, yday: 42300, avg: 31200, week: 218400 },
       trend: Array.from({ length: 14 }, (_, i) => ({ day: day(13 - i), leads: [32, 25, 11, 21, 41, 31, 41, 16, 13, 22, 12, 4, 3, 39][i], ad: 10, came: [4, 3, 2, 3, 6, 4, 5, 2, 2, 3, 2, 0, 0, 5][i] })),
       funnel: { now: { leads: 142, reached: 118, slot: 59, came: 29 }, prev: { leads: 155, reached: 120, slot: 52, came: 30 },
         rows: [{ step: "reached", label: "Lead → call/chat lo reach", now: 83, prev: 77 }, { step: "slot", label: "Reach → slot fix", now: 50, prev: 43 }, { step: "came", label: "Slot → clinic ki vacharu", now: 49, prev: 58 }],

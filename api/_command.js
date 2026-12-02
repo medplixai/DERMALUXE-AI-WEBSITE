@@ -119,7 +119,7 @@ async function build(cfg, nowMs) {
     const m = require("./money.js");
     const days = []; for (let i = 0; i <= 7; i++) days.push(istDay(t0 - i * DAY + 12 * H));
     const cols = await Promise.all(days.map((d) => m.collection(cfg, d).catch(() => ({ collected: 0 }))));
-    money = { today: cols[0].collected || 0, yday: cols[1].collected || 0, week: cols.slice(1).reduce((s, c) => s + (c.collected || 0), 0), byMode: cols[0].byMode || null };
+    money = { any: cols.some((c) => (c.count || 0) > 0 || (c.collected || 0) > 0), today: cols[0].collected || 0, yday: cols[1].collected || 0, week: cols.slice(1).reduce((s, c) => s + (c.collected || 0), 0), byMode: cols[0].byMode || null };
     money.avg = Math.round(money.week / 7);
   } catch (e) { money = null; }
 
@@ -219,15 +219,21 @@ async function build(cfg, nowMs) {
   todo.sort((a, b) => b.weight - a.weight);
 
   // ---- ads, by the ad that brought them (14 days) ---------------------------
+  // One row per post: the same Instagram post boosted twice is two ads to
+  // Meta and one ad to the owner. A slot or a visit counts for the ad only if
+  // it was booked after the chat the ad brought.
+  const apptsOf = new Map();
+  for (const a of allAppts) { const ph = d10(a.ph); if (!apptsOf.has(ph)) apptsOf.set(ph, []); apptsOf.get(ph).push(a); }
   const adsBy = new Map();
   for (const [ph, r] of adRefs) {
     if (!r || r.src !== "ad" || Number(r.ts) < p0) continue;
     const name = String(r.body || r.headline || r.ad || "Ad").replace(/\*+/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
-    const k = r.ad || name;
-    const row = adsBy.get(k) || { ad: k, name, chats: 0, slot: 0, came: 0, last: 0 };
+    const k = name.toLowerCase().replace(/[^a-z0-9\u0c00-\u0c7f]+/g, "").slice(0, 40) || r.ad;
+    const row = adsBy.get(k) || { ad: r.ad, name, chats: 0, slot: 0, came: 0, last: 0 };
     row.chats++; row.last = Math.max(row.last, Number(r.ts) || 0);
-    if (slotPh.has(ph)) row.slot++;
-    if (camePh.has(ph)) row.came++;
+    const after = (apptsOf.get(ph) || []).filter((a) => (Number(a.ts) || a.at) >= Number(r.ts) - 2 * H);
+    if (after.length) row.slot++;
+    if (after.some(cameOf)) row.came++;
     adsBy.set(k, row);
   }
   const ads = [...adsBy.values()].sort((a, b) => b.came - a.came || b.slot - a.slot || b.chats - a.chats).slice(0, 8)

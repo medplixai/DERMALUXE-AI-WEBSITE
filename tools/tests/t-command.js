@@ -32,7 +32,7 @@ const t0 = Date.parse(istDay(NOW) + "T00:00:00+05:30");
   h.run(["HSET", "dl_status", key("9876502002", t0 - 4 * D + 3 * H), "contacted"]);
   // Agent slots in the last three weeks: confirmed ones came, unconfirmed mostly did not.
   const doneRow = (ph, at, o) => h.run(["LPUSH", "appt:done", JSON.stringify(Object.assign({ ph, at, ts: at - 20 * H, by: "AI agent", name: "D" + ph.slice(-2) }, o))]);
-  doneRow("9876502000", t0 - 3 * D, { cf: true, status: "done" });
+  doneRow("9876502000", t0 - 1 * D, { cf: true, status: "done" });   // booked the morning after the ad chat
   doneRow("9876502001", t0 - 3 * D, { status: "noshow", ns: 1 });
   for (let i = 0; i < 5; i++) doneRow("98765030" + i + "0", t0 - (4 + i) * D, { status: i ? "noshow" : "done", ns: i ? 1 : 0 });
   // Upcoming: one AI slot nobody confirmed, one the desk booked.
@@ -69,6 +69,12 @@ const t0 = Date.parse(istDay(NOW) + "T00:00:00+05:30");
   is([shave.chats, shave.slot], [2, 1], "per ad: chats and slots");
   is([coco.chats, coco.came], [6, 1], "the coconut-oil ad: six chats, one came");
   is(out.sources[0].src, "Ads", "the week's leads by where they came from");
+  // The same post boosted twice is one row; a slot booked before the ad chat is not the ad's.
+  h.run(["SET", "ad:ref:9876502010", JSON.stringify({ ad: "333", src: "ad", body: "Coconut oil does not stop hair fall", ts: t0 - 2 * D })]);
+  h.run(["LPUSH", "appt:done", JSON.stringify({ ph: "9876502010", at: t0 - 6 * D, ts: t0 - 7 * D, by: "AI agent", status: "done" })]);
+  const o2 = await C.build(cfg, NOW);
+  const cc = o2.ads.filter((a) => /coconut/i.test(a.name));
+  is([cc.length, cc[0].chats, cc[0].came], [1, 7, 1], "two boosts of one post are one row, and a visit from before the ad chat is not the ad's");
 
   console.log("\n  — the machinery —");
   is(out.health.map((x) => x.level), ["ok", "ok", "ok"], "AI agent, ads and the hourly job all running");

@@ -3836,7 +3836,8 @@
       h += '<div class="dgrid">' + tile("Ivala leads", T.leads, Y.leads, A.leads) + tile("Ads nunchi", T.adLeads, Y.adLeads, A.adLeads) +
         tile("Kotha slots", T.slots, Y.slots, A.slots) + tile("Clinic ki vacharu", T.came, Y.came, A.came) +
         tile("Raaledu (no-show)", T.noshow, Y.noshow, A.noshow) +
-        (d.money ? '<div class="dk"><small>Ivala collection</small><b>' + rs(d.money.today) + "</b>" + '<span class="vs">ninna ' + rs(d.money.yday) + " · roju sagatuna " + rs(d.money.avg) + "</span></div>" : "") + "</div>";
+        // Bills are not entered in the app yet: a row of ₹0 would read as a day without takings.
+        (d.money && d.money.any ? '<div class="dk"><small>Ivala collection</small><b>' + rs(d.money.today) + "</b>" + '<span class="vs">ninna ' + rs(d.money.yday) + " · roju sagatuna " + rs(d.money.avg) + "</span></div>" : "") + "</div>";
       // What to do now.
       var todo = d.todo || [];
       h += '<div class="dbox"><h3>✅ Ippude cheyyalsinavi <i>' + (todo.length ? "mukhyamainavi mundu" : "") + "</i></h3>" +
