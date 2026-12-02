@@ -2,7 +2,7 @@
   "id": "/staff.html",
   "name": "DermaLuxe Staff",
   "short_name": "DL Staff",
-  "description": "DermaLuxe by Medicare staff dashboard — leads, appointments, academy students and the AI Office.",
+  "description": "DermaLuxe by Medicare staff app — the owner's dashboard, leads, chats, appointments, academy students and the AI Office.",
   "start_url": "/staff.html?src=app",
   "scope": "/",
   "display": "standalone",
@@ -21,6 +21,13 @@
     { "src": "/assets/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "description": "Ivala em vachayi, em cheyyali",
+      "url": "/staff.html?src=app#dash",
+      "icons": [{ "src": "/assets/app/icon-192.png", "sizes": "192x192" }]
+    },
     {
       "name": "Leads",
       "short_name": "Leads",
