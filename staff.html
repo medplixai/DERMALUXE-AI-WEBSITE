@@ -1149,7 +1149,7 @@
     <main class="wrap">
       <div class="netbar" id="netBar"></div>
       <div class="stats">
-        <div class="stat" data-act="seg-go" data-seg="today" role="button" tabindex="0"><b id="sToday"></b><span>Leads today</span><small id="sTodayDone"></small></div>
+        <div class="stat" data-act="seg-go" data-seg="today" role="button" tabindex="0"><b id="sToday"></b><span>Ivala leads</span><small id="sTodayDone"></small></div>
         <div class="stat" data-act="seg-go" data-seg="call" role="button" tabindex="0"><b id="sHot"></b><span>🔥 Ippude call</span></div>
         <div class="stat" data-act="tile-appts" role="button" tabindex="0"><b id="sAppt"></b><span>Upcoming appts</span></div>
         <div class="stat" data-act="tile-seats" role="button" tabindex="0"><b id="sSeats"></b><span>Academy seats</span></div>
@@ -1844,9 +1844,14 @@
       // side at a time. Say the split, or "4" over a list of three looks wrong
       // — and each half is a tap that opens that side's list (12 Nov, point 3).
       var acadToday = groupPeople(d.leads).filter(function (l) { return todayPending(l, dayStart.getTime()) && catOf(l) === "academy"; }).length;
-      $("sTodayDone").innerHTML = [todayDone ? "✓ " + todayDone + " call ayyayi · motham " + todayAll : "",
+      // The big number was the leads nobody had called yet, under "Leads
+      // today": by 10 AM on 2 Dec, eight had come and seven were called, and
+      // the tile said "0" (owner: "LEADS 0 CHUPISTUNNAI ENTII"). The big
+      // number is now everyone who wrote today; the line under it says how
+      // many are called and how many still wait.
+      $("sTodayDone").innerHTML = [todayAll ? (todayDone ? "✓ " + todayDone + " call ayyayi" : "") + (today ? (todayDone ? " · " : "") + "<b>" + today + " inka call cheyyali</b>" : (todayDone ? " · anni ayyayi 👏" : "")) : "",
         acadToday ? '<u data-act="seg-go" data-seg="today" data-cat="">' + (today - acadToday) + ' clinic</u> · <u data-act="seg-go" data-seg="today" data-cat="academy">' + acadToday + " academy</u>" : ""].filter(Boolean).join(" · ");
-      $("sToday").textContent = today; $("sHot").textContent = hot; $("sAppt").textContent = d.appts.filter(function (a) { return a.at > Date.now(); }).length;
+      $("sToday").textContent = todayAll; $("sHot").textContent = hot; $("sAppt").textContent = d.appts.filter(function (a) { return a.at > Date.now(); }).length;
       $("sSeats").textContent = d.academy.booked + "/10";
       // Visits that happened in the last 30 days, with the doctor. An older
       // cached payload has no apptsDone, hence the guard.

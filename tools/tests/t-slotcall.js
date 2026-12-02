@@ -69,5 +69,8 @@ console.log("\n  — an open screen keeps up —");
   is(/setInterval\(autoRefresh, 3 \* 60 \* 1000\)/.test(html), true, "every three minutes");
 }
 
+console.log("\n  — the leads tile —");
+is(/\$\("sToday"\)\.textContent = todayAll;/.test(html) && /<span>Ivala leads<\/span>/.test(html) && /inka call cheyyali<\/b>/.test(html), true, "\"Ivala leads\" shows everyone who wrote today, with how many still wait under it (2 Dec: it said 0 over eight leads)");
+
 console.log(fails ? `\n${fails} FAILURE(S)` : "\nthe slots get their call");
 process.exit(fails ? 1 : 0);
