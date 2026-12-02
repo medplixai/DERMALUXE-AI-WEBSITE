@@ -1037,6 +1037,47 @@
       .side .tab i{background:rgba(216,181,106,.22);color:#fbe7b0}
       .side .tab.on i{background:#3a1626;color:#fbe7b0}
     }
+    /* ---- the owner's dashboard (2 Dec) ---- */
+    #t-dash .dh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+    #t-dash .dh h2{margin:0;font-size:1.15rem}
+    #t-dash .dh .meta{margin-left:auto}
+    #t-dash .dgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}
+    #t-dash .dk{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+    #t-dash .dk small{display:block;color:var(--muted);font-size:.8rem}
+    #t-dash .dk b{display:block;font-size:1.9rem;line-height:1.15;font-variant-numeric:tabular-nums;margin:2px 0}
+    #t-dash .dk .vs{font-size:.78rem;color:var(--muted)}
+    #t-dash .up{color:var(--ok);font-weight:600}#t-dash .dn{color:var(--bad);font-weight:600}
+    #t-dash .dbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+    #t-dash .dbox h3{margin:0 0 10px;font-size:1rem;display:flex;align-items:center;gap:8px}
+    #t-dash .dbox h3 i{font-style:normal;font-weight:400;color:var(--muted);font-size:.8rem}
+    #t-dash .say{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);font-size:.92rem}
+    #t-dash .say:first-of-type{border-top:0}
+    #t-dash .dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px;margin-top:6px;background:var(--muted2)}
+    #t-dash .dot.bad{background:var(--bad)}#t-dash .dot.warn{background:var(--warm)}#t-dash .dot.ok{background:var(--ok)}#t-dash .dot.info{background:var(--cold)}
+    #t-dash .todo{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+    #t-dash .todo:first-of-type{border-top:0}
+    #t-dash .todo .n{min-width:38px;text-align:center;font-weight:700;font-size:1.15rem;background:var(--peach);color:var(--peach-ink);border-radius:10px;padding:4px 6px;font-variant-numeric:tabular-nums}
+    #t-dash .todo .n.top{background:var(--bad);color:#fff}
+    #t-dash .todo .t{font-weight:600}
+    #t-dash .todo .w{color:var(--muted);font-size:.84rem}
+    #t-dash .todo .l{grid-column:2/4;font-size:.82rem;color:var(--fog-ink)}
+    #t-dash .fun{display:grid;grid-template-columns:120px 1fr 64px;gap:6px 10px;align-items:center;font-size:.88rem}
+    #t-dash .fun .bar{height:14px;border-radius:7px;background:var(--fog)}
+    #t-dash .fun .bar span{display:block;height:100%;border-radius:7px;background:var(--g2)}
+    #t-dash .fun .leak span{background:var(--bad)}
+    #t-dash .fun em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+    #t-dash table{width:100%;border-collapse:collapse;font-size:.86rem}
+    #t-dash th,#t-dash td{text-align:left;padding:6px 6px;border-top:1px solid var(--line);vertical-align:top}
+    #t-dash th{color:var(--muted);font-weight:500;border-top:0}
+    #t-dash td.num,#t-dash th.num{text-align:right;font-variant-numeric:tabular-nums}
+    #t-dash .tw{overflow-x:auto}
+    #t-dash .two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+    #t-dash .two .dbox{margin-bottom:0}
+    #t-dash .two+.dbox,#t-dash .two+.two{margin-top:14px}
+    #t-dash .trend svg{width:100%;height:120px;display:block}
+    #t-dash .lg{display:flex;gap:14px;font-size:.8rem;color:var(--muted);margin-top:4px}
+    #t-dash .lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--line2)}
+    #t-dash .lg .c::before{background:var(--g2)}
 </style>
 </head>
 <body>
@@ -1075,6 +1116,7 @@
   <aside class="side" id="side" aria-label="Screens">
     <a href="index.html" class="side-brand" aria-label="DermaLuxe"><img class="bm-i" src="assets/app/icon-192.png" alt="" /><span class="bm-t"><b>DermaLuxe</b><small>Staff · Eluru <span id="appVer"></span></small></span></a>
     <div class="tabs" id="tabs">
+        <button class="tab hide" data-t="dash" id="dashTab"><span>Dashboard</span></button>
         <button class="tab on" data-t="leads"><span>Leads</span><i id="nLeads">0</i></button>
         <button class="tab hide" data-t="inbox" id="inboxTab"><span>Inbox</span><i id="nInbox">0</i></button>
         <button class="tab" data-t="appts"><span>Appointments</span><i id="nAppts">0</i></button>
@@ -1266,6 +1308,10 @@
           <div class="box"><h2>Ee nela <span class="te" style="font-size:.85rem;color:var(--g3)">· <span lang="te">ఈ నెల</span></span></h2>
             <div id="expMonth" class="meta"></div></div>
         </div>
+      </section>
+      <section id="t-dash" class="hide">
+        <div class="dh"><h2>Ivala clinic lo em jarugutondi</h2><span class="meta" id="dashWhen"></span><button class="btn btn--sm" data-act="dash-reload">↻</button></div>
+        <div id="dashBody"><div class="sk"><div></div><div></div><div></div></div></div>
       </section>
       <section id="t-numbers" class="hide">
         <div class="cpnav" id="insRange">
@@ -1777,7 +1823,7 @@
       if (allow("stock.view")) $("stockTab").classList.remove("hide");
       if (allow("inbox.view")) { $("inboxTab").classList.remove("hide"); if (ib && !ib.loadedOnce) { ib.loadedOnce = true; loadInbox(true); } }
       if (allow("leads.edit")) $("leadAdd").classList.remove("hide");
-      [["leads", "leads.view"], ["inbox", "inbox.view"], ["appts", "appts.view"], ["patients", "leads.view"], ["money", "money.view"], ["numbers", "reports.view"], ["ads", "reports.view"], ["academy", "academy.view"], ["students", "academy.view"], ["today", "posts.view"], ["reviews", "reviews.view"], ["stock", "stock.view"], ["files", "files.view"]].forEach(function (p) {
+      [["leads", "leads.view"], ["inbox", "inbox.view"], ["appts", "appts.view"], ["patients", "leads.view"], ["money", "money.view"], ["numbers", "reports.view"], ["dash", "reports.view"], ["ads", "reports.view"], ["academy", "academy.view"], ["students", "academy.view"], ["today", "posts.view"], ["reviews", "reviews.view"], ["stock", "stock.view"], ["files", "files.view"]].forEach(function (p) {
         var b = document.querySelector('.tab[data-t="' + p[0] + '"]'); if (b) b.classList.toggle("hide", !allow(p[1]));
       });
       var firstTab = document.querySelector(".tab:not(.hide)");
@@ -3750,6 +3796,90 @@
         "</div>";
     }
 
+    // ---- the owner's dashboard (2 Dec: "em vachhayi em cheyyali") -------------
+    // _command.js does the counting; this only lays it out. Reloads with the
+    // rest of the screen (autoRefresh) while it is in view.
+    var dashData = null;
+    function loadDash(fresh) {
+      if (!dashData) $("dashBody").innerHTML = '<div class="sk"><div></div><div></div><div></div></div>';
+      var opt = { headers: { Authorization: "Bearer " + tok } };
+      return fetch(ORIGIN + "/api/insights?a=command" + (fresh ? "&fresh=1" : ""), opt)
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ("HTTP " + r.status)); return j; }); })
+        .then(function (j) { dashData = j; renderDash(j); })
+        .catch(function (e) { if (!dashData) $("dashBody").innerHTML = '<div class="empty">' + esc(e.message) + "</div>"; else toast(e.message); });
+    }
+    // Mid-morning, a day is a fraction of a day: the arrow compares with what
+    // an average day has by this hour (leads come 9 AM – 9 PM), not with a
+    // whole yesterday — at 10 AM every tile read "▼".
+    function dashShare() {
+      var hr = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hourCycle: "h23" }).format(new Date()));
+      return Math.min(1, Math.max(0.05, (hr - 8) / 13));
+    }
+    function dashVs(now, before, avg) {
+      var sh = dashShare(), pace = avg != null ? Math.round(avg * sh * 10) / 10 : null;
+      var tip = "ninna " + before + (avg != null ? (sh < 1 ? " · ee time ki sagatuna " + pace : " · sagatuna " + avg) : "");
+      var ref = pace != null ? pace : before, cls = "", arrow = "";
+      if (ref && now > ref * 1.15) { cls = "up"; arrow = "▲ "; } else if (ref && now < ref * 0.85) { cls = "dn"; arrow = "▼ "; }
+      return '<span class="vs">' + (arrow ? '<span class="' + cls + '">' + arrow + "</span>" : "") + esc(tip) + "</span>";
+    }
+    function renderDash(d) {
+      var rs = function (n) { return "₹" + Number(n || 0).toLocaleString("en-IN"); };
+      $("dashWhen").textContent = "Updated " + new Date(d.ts).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
+      var h = "";
+      // What the numbers say, in sentences.
+      if ((d.say || []).length) {
+        h += '<div class="dbox"><h3>🧠 Ivala gamaninchalsinavi</h3>' + d.say.map(function (x) { return '<div class="say"><span class="dot ' + esc(x.level) + '"></span><span>' + esc(x.text) + "</span></div>"; }).join("") + "</div>";
+      }
+      // Today against yesterday and the week.
+      var T = d.today || {}, Y = d.yday || {}, A = d.avg || {};
+      var tile = function (label, now, b, a) { return '<div class="dk"><small>' + label + "</small><b>" + now + "</b>" + dashVs(now, b, a) + "</div>"; };
+      h += '<div class="dgrid">' + tile("Ivala leads", T.leads, Y.leads, A.leads) + tile("Ads nunchi", T.adLeads, Y.adLeads, A.adLeads) +
+        tile("Kotha slots", T.slots, Y.slots, A.slots) + tile("Clinic ki vacharu", T.came, Y.came, A.came) +
+        tile("Raaledu (no-show)", T.noshow, Y.noshow, A.noshow) +
+        (d.money ? '<div class="dk"><small>Ivala collection</small><b>' + rs(d.money.today) + "</b>" + '<span class="vs">ninna ' + rs(d.money.yday) + " · roju sagatuna " + rs(d.money.avg) + "</span></div>" : "") + "</div>";
+      // What to do now.
+      var todo = d.todo || [];
+      h += '<div class="dbox"><h3>✅ Ippude cheyyalsinavi <i>' + (todo.length ? "mukhyamainavi mundu" : "") + "</i></h3>" +
+        (todo.length ? todo.map(function (x, i) {
+          return '<div class="todo"><span class="n' + (i === 0 ? " top" : "") + '">' + x.n + '</span><div><div class="t">' + esc(x.text) + '</div><div class="w">' + esc(x.why || "") + "</div></div>" +
+            (x.tab ? '<button class="btn btn--sm" data-act="dash-go" data-tab="' + esc(x.tab) + '" data-key="' + esc(x.key) + '">Open →</button>' : "<span></span>") +
+            ((x.list || []).length ? '<div class="l">' + x.list.map(esc).join(" · ") + (x.n > x.list.length ? " · +" + (x.n - x.list.length) : "") + "</div>" : "") + "</div>";
+        }).join("") : '<div class="empty">Ippudu pending emi levu 👏</div>') + "</div>";
+      // The funnel, this week against last.
+      var F = d.funnel || {}, fn = F.now || {}, fp = F.prev || {}, leak = F.leak || {};
+      var steps = [["leads", "Leads"], ["reached", "Reach ayyaru"], ["slot", "Slot fix"], ["came", "Vacharu"]];
+      var top = Math.max(1, fn.leads || 0);
+      h += '<div class="two"><div class="dbox"><h3>🔻 Ee varam funnel <i>gata 7 rojulu · bracket lo gata varam</i></h3><div class="fun">' + steps.map(function (s, i) {
+        var row = (F.rows || [])[i - 1], isLeak = row && leak.step === row.step;
+        return "<span>" + s[1] + (row && row.now != null ? ' <span class="meta">' + row.now + "%" + (row.prev != null ? " (" + row.prev + "%)" : "") + "</span>" : "") + "</span>" +
+          '<div class="bar' + (isLeak ? " leak" : "") + '"><span style="width:' + Math.round(((fn[s[0]] || 0) / top) * 100) + '%"></span></div><em>' + (fn[s[0]] || 0) + ' <span class="meta">(' + (fp[s[0]] || 0) + ")</span></em>";
+      }).join("") + "</div>" + (leak.label ? '<div class="meta" style="margin-top:8px">🔴 Ekkuva leak: <b>' + esc(leak.label) + "</b></div>" : "") + "</div>";
+      // Fourteen days.
+      var tr = d.trend || [], mx = Math.max(1, Math.max.apply(null, tr.map(function (x) { return x.leads; }))), bw = 100 / Math.max(1, tr.length);
+      var bars = tr.map(function (x, i) {
+        var hl = (x.leads / mx) * 92, hc = (x.came / mx) * 92;
+        return '<rect x="' + (i * bw + bw * 0.12) + '" y="' + (100 - hl) + '" width="' + (bw * 0.76) + '" height="' + hl + '" rx="1" fill="var(--line2)"><title>' + esc(x.day) + ": " + x.leads + " leads, " + x.came + ' vacharu</title></rect>' +
+          '<rect x="' + (i * bw + bw * 0.3) + '" y="' + (100 - hc) + '" width="' + (bw * 0.4) + '" height="' + hc + '" rx="1" fill="var(--g2)"></rect>';
+      }).join("");
+      h += '<div class="dbox trend"><h3>📈 14 rojulu <i>max ' + mx + " leads/roju</i></h3>" + '<svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="14 rojula leads, vachina vaallu">' + bars + "</svg>" +
+        '<div class="lg"><span>Leads</span><span class="c">Vacharu</span><span style="margin-left:auto">' + esc((tr[0] || {}).day || "") + " → " + esc((tr[tr.length - 1] || {}).day || "") + "</span></div></div></div>";
+      // Ads, by the patients they brought.
+      var ads = d.ads || [];
+      h += '<div class="dbox"><h3>📣 Ye ad patients ni testondi <i>14 rojulu · ad nunchi vachina chats</i></h3>' + (ads.length ? '<div class="tw"><table><tr><th>Ad</th><th class="num">Chats</th><th class="num">Slot</th><th class="num">Vacharu</th></tr>' +
+        ads.map(function (a) { return "<tr><td>" + esc(a.name) + '</td><td class="num">' + a.chats + '</td><td class="num">' + a.slot + (a.slotRate != null ? ' <span class="meta">' + a.slotRate + "%</span>" : "") + '</td><td class="num">' + a.came + (a.cameRate ? ' <span class="meta">' + a.cameRate + "%</span>" : "") + "</td></tr>"; }).join("") + "</table></div>" +
+        '<div class="meta" style="margin-top:6px">Ads kharchu Meta account lo untundi (Ads tab). Ikkada: ye ad nunchi vachina chats slot, visit varaku vellayo.</div>' : '<div class="empty">14 rojullo ad chats levu</div>') + "</div>";
+      // Where from, and what for.
+      var src = d.sources || [], con = d.concerns || [];
+      h += '<div class="two"><div class="dbox"><h3>🧭 Leads ekkadi nunchi <i>7 rojulu</i></h3><table><tr><th>Source</th><th class="num">Leads</th><th class="num">Slot</th><th class="num">Vacharu</th></tr>' +
+        src.map(function (x) { return "<tr><td>" + esc(x.src) + '</td><td class="num">' + x.leads + '</td><td class="num">' + x.slot + '</td><td class="num">' + x.came + "</td></tr>"; }).join("") + "</table></div>" +
+        '<div class="dbox"><h3>💬 Em adugutunnaru <i>7 rojulu</i></h3><table>' + con.map(function (x) { return "<tr><td>" + esc(x.k) + '</td><td class="num">' + x.n + "</td></tr>"; }).join("") + "</table></div></div>";
+      // The team, and the machinery.
+      var team = (d.team || []).filter(function (t) { return t.called || t.untouched || t.assigned; });
+      h += '<div class="two"><div class="dbox"><h3>👥 Team ivala</h3>' + (team.length ? '<table><tr><th>Peru</th><th class="num">Call/note</th><th class="num">Inka touch cheyyali</th><th class="num">Book</th></tr>' +
+        team.map(function (t) { return "<tr><td>" + esc(t.name) + '</td><td class="num">' + t.called + '</td><td class="num">' + (t.untouched ? '<b style="color:var(--hot)">' + t.untouched + "</b>" : 0) + '</td><td class="num">' + t.booked + "</td></tr>"; }).join("") + "</table>" : '<div class="empty">Ivala inka evariki leads assign avvaledu</div>') + "</div>" +
+        '<div class="dbox"><h3>⚙️ System</h3>' + (d.health || []).map(function (x) { return '<div class="say"><span class="dot ' + esc(x.level) + '"></span><span>' + esc(x.text) + "</span></div>"; }).join("") + "</div></div>";
+      $("dashBody").innerHTML = h;
+    }
     function loadInsights() {
       $("insBody").innerHTML = '<div class="sk"><div></div><div></div><div></div></div>';
       var opt = { headers: { Authorization: "Bearer " + tok } };
@@ -5852,6 +5982,7 @@
       appts:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/><circle cx="12" cy="14.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
       students:'<svg viewBox="0 0 24 24"><path d="M12 4 3 8.5l9 4.5 9-4.5L12 4Z"/><path d="M6.5 10.8v4.4c0 1.6 2.5 2.9 5.5 2.9s5.5-1.3 5.5-2.9v-4.4M21 8.5v5"/></svg>',
       numbers:'<svg viewBox="0 0 24 24"><path d="M4 19.5V15M9.3 19.5V9M14.7 19.5v-6M20 19.5V5"/></svg>',
+      dash:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="9" rx="2"/><rect x="13" y="3.5" width="7.5" height="5.5" rx="2"/><rect x="13" y="11" width="7.5" height="9.5" rx="2"/><rect x="3.5" y="14.5" width="7.5" height="6" rx="2"/></svg>',
       ads:'<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L14 5.5v13L7.5 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z"/><path d="M17.5 9.2a4 4 0 0 1 0 5.6M20 7a7.5 7.5 0 0 1 0 10"/></svg>',
       money:'<svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 12h.01M17.5 12h.01"/></svg>',
       files:'<svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-10Z"/><path d="M3.5 10.5h17"/></svg>',
@@ -5865,8 +5996,8 @@
       attend:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 1.8"/></svg>',
       team:'<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>'
     };
-    var NAV_LABEL = { inbox:"Inbox", leads:"Leads", appts:"Appts", patients:"Patients", money:"Money", numbers:"Numbers", ads:"Ads", students:"Students", academy:"Seats", office:"AI Office", today:"Post", reviews:"Reviews", stock:"Stock", files:"Files", attend:"Attendance", team:"Panel" };
-    var NAV_PREF = ["leads","inbox","appts","patients","money","numbers","ads","attend","stock","files","academy","students","office","today","reviews","team"];
+    var NAV_LABEL = { dash:"Dashboard", inbox:"Inbox", leads:"Leads", appts:"Appts", patients:"Patients", money:"Money", numbers:"Numbers", ads:"Ads", students:"Students", academy:"Seats", office:"AI Office", today:"Post", reviews:"Reviews", stock:"Stock", files:"Files", attend:"Attendance", team:"Panel" };
+    var NAV_PREF = ["dash","leads","inbox","appts","patients","money","numbers","ads","attend","stock","files","academy","students","office","today","reviews","team"];
     var NAV_BADGE = { inbox:"nInbox", leads:"nLeads", appts:"nAppts", students:"nStud", academy:"nAcad", patients:"nPt" };
 
     function plug(n) { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[n]) || null; }
@@ -6802,7 +6933,8 @@
       if (document.querySelector(".sheet.open")) return;
       if (Date.now() - (state.data.cachedAt || 0) < 150000) return;
       var y = window.scrollY;
-      flushQueue().then(function () { return load(); }).then(function () { window.scrollTo(0, y); }).catch(function () {});
+      var onDash = $("t-dash") && !$("t-dash").classList.contains("hide");
+      flushQueue().then(function () { return load(); }).then(function () { return onDash ? loadDash() : null; }).then(function () { window.scrollTo(0, y); }).catch(function () {});
     }
     setInterval(autoRefresh, 3 * 60 * 1000);
     document.addEventListener("visibilitychange", function () {
@@ -6838,6 +6970,7 @@
       if (t === "inbox") loadInbox();
       if (t === "attend") loadAttend();
       if (t === "numbers") loadInsights();
+      if (t === "dash") loadDash();
       if (t === "ads") { loadGrowth(); loadAds(); }
       if (t === "appts") loadSchedule();
       if (t === "today" && todayDirty && state.data) { todayDirty = false; renderToday(); }
@@ -6847,7 +6980,8 @@
     function openFromHash() {
       if (hashDone) return;
       var t = String(location.hash || "").replace("#", "");
-      if (!t) { hashDone = true; return; }
+      // No deep link: the owner and managers open on their dashboard (2 Dec).
+      if (!t) { hashDone = true; var dbt = document.querySelector('.tab[data-t="dash"]'); if (dbt && !dbt.classList.contains("hide")) dbt.click(); return; }
       var b = document.querySelector('.tab[data-t="' + t + '"]');
       if (b && !b.classList.contains("hide")) { hashDone = true; b.click(); }
       else hashDone = true;
@@ -7271,6 +7405,14 @@
       // done, "❌ Raledu" as a no-show (which also invites them to rebook).
       if (el.dataset.act === "sch-came") { schSend("status", { id: el.dataset.id, ph: el.dataset.ph, at: Number(el.dataset.at), status: "done" }, "Vacharu ani mark chesam"); return; }
       // The same confirm, from the lead card on the call list.
+      if (el.dataset.act === "dash-reload") { haptic(); loadDash(true); return; }
+      // An action on the dashboard opens the screen where it is done; the call
+      // list for anything about leads.
+      if (el.dataset.act === "dash-go") {
+        var gt = document.querySelector('.tab[data-t="' + el.dataset.tab + '"]'); if (gt) gt.click();
+        if (el.dataset.tab === "leads") { var cs = document.querySelector('#segs button[data-seg="call"]'); if (cs) cs.click(); }
+        return;
+      }
       if (el.dataset.act === "lead-slot-ok") {
         el.disabled = true;
         schapi("confirm", { id: el.dataset.id, ph: el.dataset.ph, at: Number(el.dataset.at) })

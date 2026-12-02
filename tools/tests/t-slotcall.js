@@ -58,9 +58,9 @@ console.log("\n  — an open screen keeps up —");
 {
   const m = html.match(/function autoRefresh\(\) \{[\s\S]*?\n    \}/)[0];
   const run = (o) => { let loads = 0; const doc = { hidden: !!o.hidden, activeElement: o.focus ? { tagName: o.focus } : null, querySelector: () => (o.sheet ? {} : null) };
-    const f = new Function("tok", "locked", "document", "state", "navigator", "flushQueue", "load", "window", m + "; autoRefresh();");
+    const f = new Function("tok", "locked", "document", "state", "navigator", "flushQueue", "load", "window", "$", "loadDash", m + "; autoRefresh();");
     f(o.tok === undefined ? "t" : o.tok, !!o.locked, doc, { data: { cachedAt: NOW - (o.age || 10) * 60000 } }, { onLine: true },
-      () => ({ then: (fn) => { fn(); return { then: () => ({ catch: () => {} }) }; } }), () => { loads++; }, { scrollY: 0, scrollTo() {} });
+      () => ({ then: (fn) => { fn(); return { then: () => ({ then: () => ({ catch: () => {} }) }) }; } }), () => { loads++; }, { scrollY: 0, scrollTo() {} }, () => null, () => {});
     return loads; };
   is(run({}), 1, "data ten minutes old on an open screen reloads by itself");
   is(run({ age: 1 }), 0, "data a minute old is left alone");

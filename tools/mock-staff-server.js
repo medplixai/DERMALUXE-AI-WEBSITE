@@ -240,6 +240,33 @@ http.createServer((req, res) => {
       return send(400, { error: "Unknown action" });
     });
   }
+  if (u.pathname === "/api/insights" && u.searchParams.get("a") === "command") {  // the owner dashboard, invented
+    const day = (i) => new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    return send(200, { ok: true, ts: Date.now(), day: day(0),
+      today: { leads: 14, adLeads: 9, slots: 5, came: 3, noshow: 1 }, yday: { leads: 36, adLeads: 23, slots: 9, came: 6, noshow: 2 }, avg: { leads: 26.4, adLeads: 12.1, slots: 7, came: 4.3, noshow: 2.1 },
+      money: { today: 18500, yday: 42300, avg: 31200, week: 218400 },
+      trend: Array.from({ length: 14 }, (_, i) => ({ day: day(13 - i), leads: [32, 25, 11, 21, 41, 31, 41, 16, 13, 22, 12, 4, 3, 39][i], ad: 10, came: [4, 3, 2, 3, 6, 4, 5, 2, 2, 3, 2, 0, 0, 5][i] })),
+      funnel: { now: { leads: 142, reached: 118, slot: 59, came: 29 }, prev: { leads: 155, reached: 120, slot: 52, came: 30 },
+        rows: [{ step: "reached", label: "Lead → call/chat lo reach", now: 83, prev: 77 }, { step: "slot", label: "Reach → slot fix", now: 50, prev: 43 }, { step: "came", label: "Slot → clinic ki vacharu", now: 49, prev: 58 }],
+        leak: { step: "came", label: "Slot → clinic ki vacharu", now: 49, prev: 58 } },
+      confirmEffect: { confirmed: 4, confirmedCame: 4, unconfirmed: 28, unconfirmedCame: 10 },
+      say: [{ level: "bad", text: "AI slots: confirm call chesinavi 4/4 vacharu, cheyyanivi 10/28 matrame. 6 slots ki ippude call cheyyandi." },
+        { level: "info", text: "Ee varam ekkuva leak: \"Slot → clinic ki vacharu\" — 49% (gata varam 58%)." },
+        { level: "ok", text: "Best ad (14 rojulu): \"✨ A NEW HAIRLINE. A NEW CONFIDENCE!…\" — 15 chats, 6 slots, 3 vacharu." },
+        { level: "warn", text: "\"Coconut oil does not stop hair fall…\" — 12 chats, okka slot kuda raaledu. Budget taggiddama?" }],
+      todo: [{ key: "confirm", n: 6, text: "AI ichina slots ki confirm call", why: "Confirm chesinavi 100% vacharu, cheyyanivi 36% matrame", tab: "leads", list: ["Ravi · Thu 5:00 pm", "Latha · Thu 6:30 pm", "Kiran · Fri 11:00 am"] },
+        { key: "waiting", n: 4, text: "1 ganta paiga evaru touch cheyyani leads", why: "Mundu call chesina lead lo booking chala ekkuva", tab: "leads", list: ["Sita · 3 gantalu", "Anil · 2 gantalu"] },
+        { key: "unmarked", n: 9, text: "Time ayipoyina appointments — vacharo ledo mark cheyyali", why: "Mark cheyyakapothe ye ad nunchi patients vastunnaro lekka tappu", tab: "leads", list: ["Bhama · Tue 5:00 pm"] },
+        { key: "retry", n: 37, text: "Ettaledu — malli call cheyyali", why: "Okka sare try chesi vadilesinavi chala unnayi", tab: "leads", list: ["Padma", "Suresh", "Meena"] },
+        { key: "stock", n: 2, text: "Stock takkuva unna items", why: "Ayipothe treatment aagutundi", tab: "stock", list: ["Sunscreen 50", "PRP kit"] }],
+      ads: [{ ad: "1", name: "✨ A NEW HAIRLINE. A NEW CONFIDENCE! 🔥", chats: 15, slot: 6, came: 3, slotRate: 40, cameRate: 20 },
+        { ad: "2", name: "Shaving. Waxing. Repeat. 😮‍💨 Tired yet?", chats: 32, slot: 9, came: 4, slotRate: 28, cameRate: 13 },
+        { ad: "3", name: "Coconut oil does not stop hair fall", chats: 12, slot: 0, came: 0, slotRate: 0, cameRate: 0 }],
+      sources: [{ src: "Ads", leads: 70, slot: 25, came: 12 }, { src: "WhatsApp (direct)", leads: 52, slot: 24, came: 13 }, { src: "Instagram", leads: 20, slot: 10, came: 4 }],
+      concerns: [{ k: "Hair", n: 51 }, { k: "Laser hair removal", n: 30 }, { k: "Skin / glow", n: 28 }, { k: "Hair transplant", n: 14 }],
+      team: [{ name: "hemasri", called: 22, untouched: 3, booked: 4, assigned: 18 }, { name: "Sowmya", called: 9, untouched: 0, booked: 1, assigned: 6 }],
+      health: [{ level: "ok", text: "AI agent nadustondi" }, { level: "warn", text: "Chivari ad chat 3 gantala kritham — ads balance chudandi" }, { level: "ok", text: "Database, hourly jobs saripotunnayi" }, { level: "ok", text: "Ivala WhatsApp: 212 cherayi, 4 cheraledu" }] });
+  }
   if (u.pathname === "/api/insights") {  // insights-mock
     return send(200, { ok: true, days: 30, since: Date.now() - 30 * 86400000,
       money: { collected: 284000, billed: 341000, outstanding: 57000, openCount: 9, byMode: { cash: 96000, upi: 171000, card: 17000, other: 0 }, spark: [], payers: 63 },

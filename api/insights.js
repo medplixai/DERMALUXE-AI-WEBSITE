@@ -169,6 +169,25 @@ module.exports = async (req, res) => {
 
   const q = req.query || {};
   const days = [7, 30, 90].includes(Number(q.days)) ? Number(q.days) : 30;
+
+  // The owner's dashboard (_command.js). Cached for ninety seconds: it reads
+  // the leads, the appointments, the ad referrals and a week of bills, and a
+  // screen that reloads itself every three minutes should not do all of that
+  // for every phone that has it open. Money only for those who may see it.
+  if (q.a === "command") {
+    const rlc = await guard.rateLimit(cfg, `rl:cmd:${me.phone}`, 120, 3600);
+    if (!rlc.allowed) return json(res, 429, { error: "Too many requests" });
+    let out = null;
+    const hitc = q.fresh === "1" ? null : await guard.kvCommand(cfg, ["GET", "cmd:dash"]).catch(() => ({}));
+    if (hitc && hitc.result) out = parse(hitc.result, null);
+    if (!out) {
+      out = await require("./_command.js").build(cfg);
+      await guard.kvCommand(cfg, ["SET", "cmd:dash", JSON.stringify(out), "EX", "90"]).catch(() => {});
+    }
+    if (!allow("money.view")) out = Object.assign({}, out, { money: null });
+    return json(res, 200, Object.assign({ ok: true }, out));
+  }
+
   const rl = await guard.rateLimit(cfg, `rl:ins:${me.phone}`, 60, 3600);
   if (!rl.allowed) return json(res, 429, { error: "Too many requests" });
 

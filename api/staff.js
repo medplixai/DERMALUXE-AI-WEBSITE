@@ -1380,6 +1380,7 @@ module.exports = async (req, res) => {
 };
 module.exports.ROLES = BUILTIN_ROLES;
 module.exports.CAPS = CAPS;
+module.exports.leadPage = leadPage;   // the owner dashboard (_command.js) reads leads exactly as the Leads screen does
 module.exports.CAP_GROUPS = CAP_GROUPS;
 module.exports.capsOf = capsOf;
 module.exports.can = can;

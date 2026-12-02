@@ -137,8 +137,20 @@ stub("_photo-store.js", (() => {
 })());
 
 let CAPS = ["*"], ME = { name: "Owner", phone: "9010427777", role: "owner" };
+// leadPage is the real one, loaded the first time it is asked for (not
+// before: staff.js reads settings when it loads, and a test sets those after
+// requiring the harness). Only the gate is stubbed.
+let REAL_STAFF = null;
+const realStaff = () => {
+  if (REAL_STAFF) return REAL_STAFF;
+  const p = path.join(API, "staff.js"), saved = require.cache[p];
+  delete require.cache[p];
+  try { REAL_STAFF = require(p); } finally { require.cache[p] = saved; }
+  return REAL_STAFF;
+};
 stub("staff.js", {
   requireStaff: async () => ({ ok: true, me: ME, allow: (c) => CAPS.includes("*") || CAPS.includes(c) }),
+  leadPage: (...a) => realStaff().leadPage(...a),
 });
 
 const load = (n) => require(path.join(API, n + ".js"));
