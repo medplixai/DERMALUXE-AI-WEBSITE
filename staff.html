@@ -1871,7 +1871,10 @@
       // the tile said "0" (owner: "LEADS 0 CHUPISTUNNAI ENTII"). The big
       // number is now everyone who wrote today; the line under it says how
       // many are called and how many still wait.
-      $("sTodayDone").innerHTML = [todayAll ? (todayDone ? "✓ " + todayDone + " call ayyayi" : "") + (today ? (todayDone ? " · " : "") + "<b>" + today + " inka call cheyyali</b>" : (todayDone ? " · anni ayyayi 👏" : "")) : "",
+      // The rest are chats that said only "Hi" (quiet rows): not to call yet,
+      // but counted, so 17 + 0 never sits under 18 again (2 Dec).
+      var todayQuiet = Math.max(0, todayAll - todayDone - today);
+      $("sTodayDone").innerHTML = [todayAll ? (todayDone ? "✓ " + todayDone + " call ayyayi" : "") + (today ? (todayDone ? " · " : "") + "<b>" + today + " inka call cheyyali</b>" : (todayDone && !todayQuiet ? " · anni ayyayi 👏" : "")) + (todayQuiet ? " · " + todayQuiet + " 'Hi' matrame" : "") : "",
         acadToday ? (today - acadToday) + " clinic · " + acadToday + " academy" : ""].filter(Boolean).join(" · ");
       // One person at one time is one appointment, however many rows were
       // written for it (2 Dec: Bindu at 10 AM five times, counted five).
@@ -2448,7 +2451,8 @@
       var whyLine = "";
       if (seg === "today") {
         var tdAll = people.filter(function (l) { return todayAny(l, t00.getTime()); }), tdWait = tdAll.filter(function (l) { return todayPending(l, t00.getTime()); }).length;
-        whyLine = '<div class="callwhy">📅 Ivala <b>' + tdAll.length + "</b> leads — <b>" + (tdAll.length - tdWait) + "</b> call / status ayyayi" + (tdWait ? " · <b>" + tdWait + "</b> inka call cheyyali (paina unnayi)" : " · anni ayyayi 👏") + "</div>";
+        var tdDone = tdAll.filter(function (l) { return l.lastCall || l.status !== "new" || l.outcome; }).length, tdQuiet = Math.max(0, tdAll.length - tdDone - tdWait);
+        whyLine = '<div class="callwhy">📅 Ivala <b>' + tdAll.length + "</b> leads — <b>" + tdDone + "</b> call / status ayyayi" + (tdWait ? " · <b>" + tdWait + "</b> inka call cheyyali (paina unnayi)" : "") + (tdQuiet ? " · " + tdQuiet + " 'Hi' matrame pampina chats (AI matladutondi)" : "") + (!tdWait ? " · 👏" : "") + "</div>";
       }
       if (seg === "call") {
         var wc = {}; base.forEach(function (l) { var w = callWhy(l, acadMode); if (w) wc[w] = (wc[w] || 0) + 1; });

@@ -20,7 +20,7 @@ const KEEP = 30 * 86400;
 
 const PROMPT = `You summarise one WhatsApp chat between a patient and "DermaLuxe Assistant", the AI receptionist of a skin & hair clinic in Eluru, for the clinic's desk staff who will read it in five seconds before calling the patient.
 
-Write in simple Tenglish (Telugu words in English letters), the way the desk talks. Return JSON only:
+Write in simple Tenglish (Telugu words in English letters), the way the desk talks — English letters only, never Telugu script, even if the chat is in Telugu script. Return JSON only:
 {"line": "one line, max 80 characters: who they are and where it stands, e.g. 'Hair fall 1 yr · Pedavegi · Sat 7 PM slot hold, confirm kavali'",
  "points": ["👤 Patient: what they want, how long, where from, anything they worried about or asked (price, pain, results)",
             "🤖 Agent: what the agent told or offered them — tips, treatment explained, slots, anything promised",

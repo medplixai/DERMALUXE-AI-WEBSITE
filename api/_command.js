@@ -79,7 +79,10 @@ async function build(cfg, nowMs) {
   const staff = require("./staff.js");
 
   const [page, aq, ad, adRefs, kv, team] = await Promise.all([
-    staff.leadPage(cfg, 0, 400),
+    // The whole book (870 rows on 2 Dec): with 400, follow-ups and no-answers
+    // older than a fortnight's leads were missing and the dashboard said 18
+    // follow-ups where the call list said 25.
+    staff.leadPage(cfg, 0, 900),
     guard.kvCommand(cfg, ["LRANGE", "appt:q", "0", "399"]).catch(() => ({})),
     guard.kvCommand(cfg, ["LRANGE", "appt:done", "0", "499"]).catch(() => ({})),
     scanAdRefs(cfg).catch(() => new Map()),
@@ -98,8 +101,12 @@ async function build(cfg, nowMs) {
 
   // ---- 1. today, against yesterday and the week ---------------------------
   const inDay = (ts, a) => ts >= a && ts < a + DAY;
+  // "Leads" on a day is everyone with a number who wrote that day — the Leads
+  // screen's "Ivala leads" tile, so the two never disagree (2 Dec: 12 here,
+  // 18 there; this counted only first-time enquirers).
+  const wroteOn = (a) => { const seen = new Map(); for (const l of leads) { const ph = d10(l.phone); if (ph && l.type !== "job" && inDay(Number(l.ts) || 0, a)) seen.set(ph, l); } return [...seen.values()]; };
   const dayCounts = (a) => {
-    const lp = ppl.filter((l) => inDay(l.first, a));
+    const lp = wroteOn(a);
     return {
       leads: lp.length,
       adLeads: lp.filter(fromAd).length,
@@ -170,16 +177,25 @@ async function build(cfg, nowMs) {
   add("unmarked", unmarked.length, "Time ayipoyina appointments — vacharo ledo mark cheyyali", "Mark cheyyakapothe ye ad nunchi patients vastunnaro lekka tappu", "leads", 4,
     unmarked.map((a) => `${nm(a)} · ${when(a.at)}`));
 
+  // The call list's own rules (staff.html callWhy), so the two numbers match:
+  // "ettaledu" comes back the next day for a fortnight, or three hours later
+  // the same day up to twice; a lead holding an unconfirmed agent slot is
+  // counted under the confirm calls, not here.
+  const confirmPh = new Set(toConfirm.map((a) => d10(a.ph)));
+  const lastTouch = (l) => Math.max(Number(l.lastCall) || 0, Number(l.touched) || 0);
+  const noAnsToday = (l) => (l.notes || []).filter((n) => Number(n.ts) >= t0 && NOANS.test(String(n.text || ""))).length;
+  const hourIst = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hourCycle: "h23" }).format(new Date(now)));
+  const callable = (l) => l.phone && !l.optedOut && (l.status === "new" || l.status === "contacted") && !confirmPh.has(d10(l.phone)) && !/^academy/i.test(String(l.concern || ""));
   const retry = ppl.filter((l) => {
-    if (!l.phone || l.optedOut || !(l.status === "new" || l.status === "contacted") || slotPh.has(d10(l.phone))) return false;
-    const rn = realNotes(l); if (!rn.length) return false;
-    const last = rn.reduce((m, n) => (Number(n.ts) > Number(m.ts) ? n : m), rn[0]);
-    return NOANS.test(String(last.text || "")) && now - Number(last.ts) > 3 * H && now - l.first < 14 * DAY;
+    if (!callable(l) || l.outcome !== "noanswer" || now - (Number(l.ts) || 0) >= 14 * DAY) return false;
+    const last = lastTouch(l);
+    if (last >= t0) return noAnsToday(l) < 2 && now - last >= 3 * H && hourIst < 20;
+    return true;
   });
   add("retry", retry.length, "Ettaledu — malli call cheyyali", "Okka sare try chesi vadilesinavi chala unnayi", "leads", 3,
     retry.map((l) => nm(l)));
 
-  const fuToday = ppl.filter((l) => l.outcome === "followup" && l.fu && l.fu <= istDay(now) && (l.status === "new" || l.status === "contacted"));
+  const fuToday = ppl.filter((l) => callable(l) && l.outcome === "followup" && l.fu && l.fu <= istDay(now) && lastTouch(l) < t0);
   add("followup", fuToday.length, "Ivala follow-up cheyyalsinavi", "Vaallu ivala call cheyyamannaru", "leads", 5, fuToday.map((l) => nm(l)));
 
   const rebook = done.filter((a) => noShow(a) && a.at > now - 7 * DAY && !open.some((o) => d10(o.ph) === d10(a.ph) && o.at > now));
@@ -191,13 +207,14 @@ async function build(cfg, nowMs) {
   // (owner, 2 Dec: "staff kuda chats chadavali agent em matladindho").
   let toRead = [];
   try {
-    const th = (await require("./_inbox.js").threads(cfg, 150)).filter((t) => Number(t.ts) >= t0 && t.lastBy === "ai" && Number(t.lastOut || 0) > 0);
+    // Today's and yesterday's, the window the Chats screen's 👀 filter uses.
+    const th = (await require("./_inbox.js").threads(cfg, 150)).filter((t) => t.lastBy === "ai" && Number(t.lastOut || 0) >= t0 - DAY);
     if (th.length) {
       const rd = await guard.kvCommand(cfg, ["MGET"].concat(th.map((t) => `ib:rd:${t.phone}`))).catch(() => ({}));
       toRead = th.filter((t, i) => { const r = parse((((rd && rd.result) || [])[i]) || "", null); return !r || Number(r.ts) < Number(t.lastOut); });
     }
   } catch (e) {}
-  add("read", toRead.length, "AI matladina chats — staff chadavaledu", "Agent em cheppindo telisthene call lo correct ga matladagalam", "inbox", 1.5, toRead.map((t) => nm(t)));
+  add("read", toRead.length, "AI matladina chats (ivala + ninna) — staff chadavaledu", "Agent em cheppindo telisthene call lo correct ga matladagalam", "inbox", 1.5, toRead.map((t) => nm(t)));
 
   try {
     const due = await require("./package.js").due(cfg, 0);

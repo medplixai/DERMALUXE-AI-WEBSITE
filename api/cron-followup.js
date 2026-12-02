@@ -609,9 +609,6 @@ module.exports = async (req, res) => {
     }
   } catch (e) { console.error("cron: review", e && e.message); }
 
-  // ---- a summary line for each of today's moving chats --------------------
-  let summed = 0;
-  try { if (deskHours && room("chatsum", 60000)) summed = (await require("./_chatsum.js").sweep(cfg, { max: 8, until: UNTIL - 30000 })).made; } catch (e) { console.error("cron: chat summaries", e && e.message); }
 
   // ---- the evening report (9:45 PM) -------------------------------------
   // The day in one WhatsApp to the owner after closing: money in and out,
@@ -706,6 +703,14 @@ module.exports = async (req, res) => {
   // Inside clinic hours only: a DM from the clinic at 1 AM reads badly, and a
   // number that arrives at 2 AM waits for the desk anyway.
   try { if (!deskHours) igNudge = { sent: 0, checked: 0, night: true }; else if (room("ig-nudge", 30000)) igNudge = await require("./instagram.js").nudgeQuiet(cfg, 10); } catch (e) { console.error("cron: ig nudge", e && e.message); }
+
+  // ---- a summary line for each of today's moving chats --------------------
+  // Last of the Claude work, and only with the clock to spare: placed before
+  // the Instagram comments on 2 Dec it took their minute, and the 11 AM and
+  // noon runs skipped the comment replies. A summary can wait an hour; a
+  // comment under an ad cannot. Staff opening a chat writes its own anyway.
+  let summed = 0;
+  try { if (deskHours && room("chatsum", 50000)) summed = (await require("./_chatsum.js").sweep(cfg, { max: 5, until: UNTIL - 25000 })).made; } catch (e) { console.error("cron: chat summaries", e && e.message); }
 
   // ---- sweep keys whose time has passed --------------------------------
   // Redis forgets an expired key by itself. Postgres does not, so once an

@@ -30,6 +30,7 @@ const t0 = Date.parse(istDay(NOW) + "T00:00:00+05:30");
   }
   h.run(["HSET", "dl_notes", key("9876502002", t0 - 4 * D + 3 * H), JSON.stringify([{ ts: t0 - 4 * D + 4 * H, by: "desk", text: "Call — ettaledu" }])]);
   h.run(["HSET", "dl_status", key("9876502002", t0 - 4 * D + 3 * H), "contacted"]);
+  h.run(["HSET", "dl_outcome", key("9876502002", t0 - 4 * D + 3 * H), "noanswer"]);
   // Agent slots in the last three weeks: confirmed ones came, unconfirmed mostly did not.
   const doneRow = (ph, at, o) => h.run(["LPUSH", "appt:done", JSON.stringify(Object.assign({ ph, at, ts: at - 20 * H, by: "AI agent", name: "D" + ph.slice(-2) }, o))]);
   doneRow("9876502000", t0 - 1 * D, { cf: true, status: "done" });   // booked the morning after the ad chat
@@ -47,7 +48,7 @@ const t0 = Date.parse(istDay(NOW) + "T00:00:00+05:30");
   const out = await C.build(cfg, NOW);
 
   console.log("  — what came in —");
-  is([out.today.leads, out.today.adLeads], [3, 2], "today: three people wrote, two of them from ads (the quiet \"Hi\" is not counted)");
+  is([out.today.leads, out.today.adLeads], [4, 2], "today: four people wrote (the quiet \"Hi\" too, as the Leads tile counts them), two from ads");
   is(out.trend.length, 14, "fourteen days of trend");
 
   console.log("\n  — what to do —");
