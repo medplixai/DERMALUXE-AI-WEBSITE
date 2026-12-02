@@ -1871,6 +1871,7 @@
           l._older.map(function (o) { var n0 = (o.notes || [])[0]; return '<div class="meta">• ' + esc(dmy(o.ts)) + " — " + esc(o.concern || o.message || "") + " · " + esc(o.status) + (n0 ? " · “" + esc(String(n0.text).slice(0, 80)) + "” — " + esc(n0.by) : "") + "</div>"; }).join("") + "</details>" : "") +
         (l.message && l.concern && !compact ? '<div class="meta">“' + esc(l.message).slice(0, 160) + '”</div>' : '') +
         '<div class="acts">' +
+        (slotOf(l) && state.allow("appts.edit") ? '<button class="btn btn--sm btn--gold" data-act="lead-slot-ok" data-id="' + esc(slotOf(l).id || "") + '" data-ph="' + esc(slotOf(l).ph) + '" data-at="' + slotOf(l).at + '">✅ Vastunnaru — slot confirm</button>' : "") +
         (l.phone ? '<a class="btn btn--sm btn--call" data-act="call" data-key="' + esc(l.key) + '" data-name="' + esc(l.name || "") + '" data-phone="' + esc(l.phone) + '" href="tel:+91' + esc(l.phone) + '">📞 Call</a><a class="btn btn--sm btn--wa" target="_blank" rel="noopener" href="https://wa.me/91' + esc(l.phone) + '">💬 WhatsApp</a>' + (state.allow("inbox.view") && l.type === "whatsapp" ? '<button class="btn btn--sm" data-act="ib-open" data-phone="' + esc(l.phone) + '">🗨 Chat</button>' : '') : (src(l) === "instagram" || src(l) === "facebook"
           // No number yet: answer them where they wrote (owner, 7 Nov).
           ? '<a class="btn btn--sm" target="_blank" rel="noopener" href="' + (src(l) === "facebook" ? "https://business.facebook.com/latest/inbox" : "https://www.instagram.com/direct/inbox/") + '">📩 ' + (src(l) === "facebook" ? "Facebook" : "Instagram") + ' lo reply</a><span class="meta">Number inka ivvaledu</span>'
@@ -2034,8 +2035,16 @@
     function callWhy(l, acad) {
       if (!l || l.optedOut || !l.phone) return "";          // nothing to dial — answer them on Instagram
       if (!acad && isAcad(l)) return "";
+      // A slot the AI agent held that nobody has confirmed by phone: first on
+      // the list until it is confirmed, whatever else was done today. Of the
+      // agent's slots in the three weeks to 1 Dec, 18 of 28 unconfirmed ones
+      // did not come; all 4 that got the call did.
+      if (slotOf(l)) return "slot";
       if (!(l.status === "new" || l.status === "contacted")) return "";
       var age = Date.now() - (l.ts || 0), last = Math.max(l.lastCall || 0, l.touched || 0);
+      // Ettaledu: try again three hours later the same day, up to twice a
+      // day (1 Dec: 19 of 26 unanswered leads were rung once and never again).
+      if (l.outcome === "noanswer" && last >= dayStartMs()) return age < 14 * DAYMS && noAnsToday(l) < 2 && Date.now() - last >= 3 * 3600000 && new Date().getHours() < 20 ? "retry" : "";
       // Called or given a status today: off the list until tomorrow, whatever
       // the reason (14 Nov, point 1 — "already call chesinavi, status update
       // chesinavi malli chupistundi"). Until then a follow-up dated today and
@@ -2051,7 +2060,20 @@
       if (age > 14 * DAYMS) return "";
       return Date.now() - last > 2 * DAYMS ? "again" : "";
     }
-    var CALL_WHY = [["fresh", "evaru inka matladanivi"], ["retry", "ettaledu — malli try"], ["fu", "follow-up ivala"], ["callback", "malli call cheyyamannaru"], ["again", "2+ rojula kritam matladaru, inka decide avvaledu"]];
+    // The upcoming slot the agent held for this person, not yet confirmed.
+    function slotOf(l) {
+      var ph = String((l && l.phone) || "").replace(/\D/g, "").slice(-10); if (ph.length !== 10) return null;
+      var now = Date.now(), hit = null;
+      (((state.data || {}).appts) || []).forEach(function (a) {
+        if (!a || String(a.ph || "").slice(-10) !== ph || !a.at || a.at <= now || a.cf) return;
+        if (a.status && a.status !== "booked") return;
+        if (a.by && a.by !== "AI agent") return;                // the desk booked it on the phone
+        if (!hit || a.at < hit.at) hit = a;
+      });
+      return hit;
+    }
+    function noAnsToday(l) { var t0 = dayStartMs(); return (l.notes || []).filter(function (n) { return n && Number(n.ts) >= t0 && /ettaledu|switch ?off|not answering/i.test(String(n.text || "")); }).length; }
+    var CALL_WHY = [["slot", "AI ichina slot — confirm call"], ["fresh", "evaru inka matladanivi"], ["retry", "ettaledu — malli try"], ["fu", "follow-up ivala"], ["callback", "malli call cheyyamannaru"], ["again", "2+ rojula kritam matladaru, inka decide avvaledu"]];
     function needsCall(l) { return !!callWhy(l, false); }
     // "Leads today" is the day's leads nobody has dealt with yet. Once a call
     // is logged or a status picked, the lead moves to that status's own list
@@ -2152,12 +2174,14 @@
     // Who to ring first, and why — every point is a fact on the card.
     function priority(l) {
       var s = l.score || (l.heat === "hot" ? 70 : l.heat === "warm" ? 45 : 20), why = [];
+      var sl = slotOf(l);
+      if (sl) { s += 200; why.push("🔴 Slot " + fmtAt(sl.at) + " — confirm call cheyyandi"); }
       if (l.grade) why.push(l.grade + " grade · " + (l.score || 0));
       if (fuDue(l)) { s += 25; why.push("📅 follow-up ivala"); }
       if (l.outcome === "callback") { s += 15; why.push("🔁 malli call cheyyamannaru"); }
       if (l.status === "new" && l.waiting != null) { s += Math.min(30, l.waiting / 600000); if (l.waiting > 600000) why.push("⏳ " + waitFor(l.waiting) + " nundi waiting"); }
       if (l.ts >= dayStartMs()) { s += 10; why.push("🆕 ivala vachindi"); }
-      if (l.outcome === "noanswer") { s -= 5; why.push("📵 mundu ettaledu — malli try"); }
+      if (l.outcome === "noanswer") { s += 15; why.push("📵 mundu ettaledu — malli try" + (noAnsToday(l) ? " (ivala " + noAnsToday(l) + " sari try chesaru)" : "")); }
       if (l._older && l._older.length) { s += 5; why.push("🔄 " + (l._older.length + 1) + " saarlu adigaru"); }
       if (l.km != null && l.km > 80) { s -= 10; why.push("🚗 " + l.km + " km — okka planned visit adagandi"); }
       else if (l.km != null && l.km <= 25) { s += 5; why.push("📍 daggare (" + l.km + " km)"); }
@@ -2334,7 +2358,7 @@
       if (seg === "call") {
         var wc = {}; base.forEach(function (l) { var w = callWhy(l, acadMode); if (w) wc[w] = (wc[w] || 0) + 1; });
         var parts = CALL_WHY.filter(function (x) { return wc[x[0]]; }).map(function (x) { return "<b>" + wc[x[0]] + "</b> " + x[1]; });
-        if (parts.length) whyLine = '<div class="callwhy">🔥 Ivala ' + counts[0] + " mandiki call cheyyali — " + parts.join(" · ") + '<br><span class="meta">Waiting = evaru inka touch cheyyanivi matrame. Call list lo vaatitho paatu ettanivi, follow-up date vachinavi kuda untayi. Ivala matladina / note raasina lead repati varaku list nunchi vellipotundi.</span></div>';
+        if (parts.length) whyLine = '<div class="callwhy">🔥 Ivala ' + counts[0] + " mandiki call cheyyali — " + parts.join(" · ") + '<br><span class="meta">Waiting = evaru inka touch cheyyanivi matrame. Call list lo vaatitho paatu ettanivi, follow-up date vachinavi kuda untayi. Ivala matladina / note raasina lead repati varaku list nunchi vellipotundi — kani AI slot confirm ayye varaku top lo untundi, ettaledu ante 3 gantala tarvata malli vastundi (rojuku 2 sarlu).</span></div>';
       }
       $("leadList").innerHTML = '<div id="dueMarks">' + marksBanner() + '</div>' + summaryBar(people, d.leads) + periodLine + whyLine + banner + (list.length ? list.map(function (l) { return leadCard(l); }).join("") : searchNote() + emptyLeads(seg, counts)) +
         (moreCards ? '<div style="text-align:center;margin:10px 0"><button class="btn btn--sm" data-act="lead-more">Inka ' + moreCards + " leads chupinchu</button></div>" : "") +
@@ -7222,6 +7246,17 @@
       // The slot is an hour past and nobody has said: "✅ Vacharu" closes it as
       // done, "❌ Raledu" as a no-show (which also invites them to rebook).
       if (el.dataset.act === "sch-came") { schSend("status", { id: el.dataset.id, ph: el.dataset.ph, at: Number(el.dataset.at), status: "done" }, "Vacharu ani mark chesam"); return; }
+      // The same confirm, from the lead card on the call list.
+      if (el.dataset.act === "lead-slot-ok") {
+        el.disabled = true;
+        schapi("confirm", { id: el.dataset.id, ph: el.dataset.ph, at: Number(el.dataset.at) })
+          .then(function () {
+            (((state.data || {}).appts) || []).forEach(function (a) { if (String(a.ph) === el.dataset.ph && Number(a.at) === Number(el.dataset.at)) { a.cf = true; a.cfAt = Date.now(); } });
+            toast("Slot confirm ayindi ✅"); renderLeads();
+          })
+          .catch(function (x) { toast(x.message); el.disabled = false; });
+        return;
+      }
       // The confirm call was made and the patient said they are coming.
       if (el.dataset.act === "sch-confirm") {
         el.disabled = true;

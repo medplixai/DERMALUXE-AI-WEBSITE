@@ -1,0 +1,58 @@
+// The leads check of 2 Dec 2026 (owner: "cheyyi"):
+//  1. Slots the AI agent held were confirmed by phone 4 times in 32. Of the
+//     unconfirmed ones 18 of 28 did not come; every confirmed one did. They
+//     now head the call list until confirmed, with a confirm button.
+//  2. Those held for a later day were the ones that did not come: the agent
+//     offers today's soonest free time first.
+//  3. 19 of 26 unanswered leads were rung once and never again: "ettaledu"
+//     comes back three hours later the same day, up to twice a day.
+// Runs the dashboard's own call-list helpers.
+const fs = require("fs");
+const path = require("path");
+let fails = 0;
+const is = (got, want, what) => { const ok = JSON.stringify(got) === JSON.stringify(want);
+  if (!ok) fails++; console.log(`  ${ok ? "ok " : "✗  "} ${what}${ok ? "" : `  got ${JSON.stringify(got)} want ${JSON.stringify(want)}`}`); };
+const html = fs.readFileSync(path.join(__dirname, "..", "..", "staff.html"), "utf8");
+const grab = (name) => { const m = html.match(new RegExp("function " + name + "\\([^)]*\\) \\{[\\s\\S]*?\\n    \\}")); if (!m) throw new Error("no " + name); return m[0]; };
+const H = 3600000, NOW = Date.now();
+const state = { data: { appts: [] } };
+const sandbox = new Function("state", "DAYMS", "isAcad", "istToday", "fmtAt",
+  ["slotOf", "noAnsToday", "dayStartMs", "callWhy", "priority", "fuDue", "waitFor"].map(grab).join("\n") +
+  "\nreturn { slotOf, noAnsToday, callWhy, priority, dayStartMs };");
+const F = sandbox(state, 86400000, () => false, () => new Date().toISOString().slice(0, 10), (t) => "T" + t);
+const t0 = F.dayStartMs();
+
+console.log("THE CALL LIST, 2 DEC\n");
+console.log("  — an AI slot nobody confirmed —");
+const lead = { phone: "9876500801", status: "contacted", ts: NOW - 5 * H, touched: NOW - 10 * 60000, lastCall: NOW - 10 * 60000, notes: [{ ts: NOW - 10 * 60000, text: "Call — ettaledu" }], outcome: "noanswer" };
+state.data.appts = [{ ph: "9876500801", at: NOW + 20 * H, by: "AI agent", status: "booked", id: "a1" }];
+is(F.callWhy(lead, false), "slot", "an unconfirmed AI slot is on the call list, even after a call today");
+const other = { phone: "9876500802", status: "new", ts: NOW - 10 * 60000, grade: "A", score: 95, waiting: 600000 };
+is(F.priority(lead).s > F.priority(other).s, true, "and it comes above a fresh A-grade lead");
+is(/🔴 Slot .* confirm call/.test(F.priority(lead).why.join(" ")), true, "the card says which slot to confirm");
+state.data.appts[0].cf = true;
+is(F.callWhy(lead, false), "", "once confirmed it leaves the list (called today, no answer three hours yet)");
+state.data.appts = [{ ph: "9876500801", at: NOW + 20 * H, by: "hemasri", status: "booked" }];
+is(!!F.slotOf(lead), false, "a slot the desk booked on the phone is not asked again");
+state.data.appts = [{ ph: "9876500801", at: NOW - H, by: "AI agent", status: "booked" }];
+is(!!F.slotOf(lead), false, "a slot already past is the Appointments screen's business");
+state.data.appts = [];
+
+console.log("\n  — ettaledu, again the same day —");
+const rung = (hAgo, n) => ({ phone: "9876500803", status: "contacted", ts: NOW - 30 * H, outcome: "noanswer", lastCall: NOW - hAgo * H, touched: NOW - hAgo * H,
+  notes: Array.from({ length: n }, (_, i) => ({ ts: NOW - (hAgo + i) * H, text: "Call — ettaledu" })) });
+const hour = new Date().getHours(), early = NOW - t0 >= 3.2 * H && hour < 20;
+if (early) {
+  is(F.callWhy(rung(3.1, 1), false), "retry", "rung once today with no answer: back on the list three hours later");
+  is(F.callWhy(rung(1, 1), false), "", "but not an hour later");
+} else console.log("  (skipped the same-day checks: too early or too late in the day to test them)");
+is(F.callWhy(Object.assign(rung(3.1, 2), { notes: [{ ts: t0 + 60000, text: "Call — ettaledu" }, { ts: t0 + 120000, text: "Call — ettaledu" }], lastCall: Math.max(t0 + 120000, NOW - 3.1 * H) }), false), "", "after two unanswered calls in a day, tomorrow");
+is(F.priority(Object.assign(rung(30, 1), { score: 50 })).s > F.priority({ phone: "1", status: "contacted", ts: NOW - 30 * H, score: 50 }).s, true, "an unanswered lead now ranks above an ordinary one");
+
+console.log("\n  — wired —");
+is(/data-act="lead-slot-ok"/.test(html) && /el\.dataset\.act === "lead-slot-ok"/.test(html), true, "the confirm button on the lead card has its handler");
+const wa = fs.readFileSync(path.join(process.env.DL_API || path.join(__dirname, "..", "..", "api"), "whatsapp.js"), "utf8");
+is(/TODAY FIRST: the soonest free time today is the first option/.test(wa) && /never twice and never as pressure/.test(wa), true, "the agent offers today first, and takes a later day without arguing");
+
+console.log(fails ? `\n${fails} FAILURE(S)` : "\nthe slots get their call");
+process.exit(fails ? 1 : 0);
