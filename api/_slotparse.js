@@ -19,10 +19,22 @@ const ist = (ms) => new Date(ms + 330 * 60000);
 // Returns "YYYY-MM-DD HH:mm" (IST) or "" when the words are not a slot.
 function parseSlot(text, nowMs) {
   const t = String(text || "").toLowerCase();
-  const tm = t.match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/);
-  if (!tm) return "";
-  let h = Number(tm[1]) % 12; const mi = Number(tm[2] || 0);
-  if (tm[3] === "pm") h += 12;
+  let h, mi;
+  // An hour window, as the slots are offered since 3 Dec ("Repu 10–11 AM",
+  // "Ivala 12–1 PM", "5-6 pm"): the slot starts at the first hour. Read as a
+  // plain time it was the second — "10–11 AM" became 11 AM.
+  const rg = t.match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*[–—-]\s*(\d{1,2})(?:[:.]\d{2})?\s*(am|pm)\b/);
+  if (rg) {
+    const a = Number(rg[1]) % 12, b = Number(rg[4]) % 12, endPm = rg[5] === "pm";
+    let mer = rg[3] || (endPm ? (a === 11 && b === 0 ? "am" : (a > b && b !== 0 ? "am" : "pm")) : "am");
+    if (!rg[3] && endPm && a === 12 % 12 && Number(rg[1]) === 12) mer = "pm";   // "12–1 PM": noon
+    h = a + (mer === "pm" ? 12 : 0); mi = Number(rg[2] || 0);
+  } else {
+    const tm = t.match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/);
+    if (!tm) return "";
+    h = Number(tm[1]) % 12; mi = Number(tm[2] || 0);
+    if (tm[3] === "pm") h += 12;
+  }
   if (h < 9 || h > 20 || mi > 59) return "";
   const now = ist(nowMs || Date.now());
   let add = null;

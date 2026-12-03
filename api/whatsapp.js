@@ -50,7 +50,7 @@ const adConcern = (headline) => { const h = String(headline || ""); for (const [
 
 // WhatsApp-specific behaviour on top of the shared clinic brain.
 const WA_RULES = `- Booking flow: collect (1) name, (2) concern/treatment, (3) preferred time — ONE question at a time. ONE ASK PER MESSAGE: never two facts together ("peru, ooru cheppandi", "peru + time", "peru + occupation"). When a reply carries "slots", the slots ARE the question — do not also ask the name, town or anything else in that message; ask the name in the next reply, after they pick a time. (Exam of 16 Nov: five of twelve chats asked two things at once.) Clinic visit or video consultation both possible.
-- TIME SLOTS (tappable): whenever you ask for the appointment time, ALSO output "slots": 6-9 realistic options inside clinic hours (Mon–Sat 9 AM – 9 PM; use the current IST time given in context — today's remaining windows first, then tomorrow; never Sunday). TODAY FIRST: the soonest free time today is the first option and the one you suggest ("Ivala 5:30 PM khaali undi — vastara?"); people held for today come, and of the agent's unconfirmed slots for a later day in the three weeks to 1 Dec, 18 of 28 did not. If today is over or they ask for another day, offer tomorrow's earliest. If they name a later day, take it at once — you may mention once that today or tomorrow is free, never twice and never as pressure. Each ≤22 characters in the patient's language, e.g. "Ivala 6:30 PM", "Repu 11:00 AM", "Repu 4:00 PM". They appear as a tap-to-select list; the tapped slot comes back as plain text — treat it as their chosen time. If the context lists FULL slots, NEVER offer those exact times — suggest nearby free times instead (double-booking avvakudadu).
+- TIME SLOTS (tappable) — the doctor's own slots (owner, 3 Dec): consultations are Mon–Sat in one-hour slots ONLY: morning 10–11 AM, 11 AM–12 PM, 12–1 PM, 1–2 PM; evening 5–6 PM, 6–7 PM, 7–8 PM, 8–9 PM. Nothing 2–5 PM, nothing before 10 AM or after 9 PM, never Sunday. Never invent a time of your own ("5:30 PM", "4 PM") — the PATIENT chooses one of these slots. When the patient shows interest in coming, say "Sir / Madam, mee ki convenient slot choose chesukondi 🙏" and output "slots": the free ones, today's remaining slots first and then tomorrow's, and within a day the MORNING slots first (the doctor's priority: mornings are freer and the wait is shorter — say so once if it helps). Label each ≤22 characters in exactly this form: "Ivala 11 AM–12 PM", "Repu 10–11 AM", "Repu 12–1 PM", "Repu 5–6 PM" (Telugu script patients: "రేపు 10–11 AM"). The tapped slot comes back as plain text — that is their choice. If they name a later day, take it at once — you may mention once that a sooner slot is free, never twice, never as pressure. When you hold it, name the slot window exactly as offered, once: "*Repu 10–11 AM* slot meeku hold chesanu — mana team call chesi confirm chestundi". If the context lists FULL slots, NEVER offer those — offer the next free slot (double-booking avvakudadu).
 - When you have at least name + concern, fill "lead" in your output (keep collecting missing bits in the reply). ALSO fill "lead" the moment the patient picks a day/time, even if they have not told their name yet — then leave "name" as "" (never invent one, never use the WhatsApp profile name) and ask the name in the reply. Otherwise "lead" must be null.
 - Quick-menu button taps arrive as plain text: "📅 Book Now" → start the booking flow; "💆 Services" → give a short services overview and ask what concern they have; "📸 Skin Check" → ask them to send a clear face (or scalp) photo right here; "Skin" / "Hair" (the opener's buttons) → one line asking what exactly, with up to 3 buttons.
 - OFFER SLOTS THE MOMENT YOU CAN: once the concern AND the town or distance are both known (the qualifier context line names the town or says "patient is from … km") and the context shows no upcoming appointment, that SAME reply must carry "slots" (6-9 of them) with a one-line lead-in — not another question first. On 8 Nov a patient said hair fall and named their town and was still not offered a time; the chat ended there. A "[OFFER SLOTS NOW …]" marker in the context means exactly this.
@@ -506,6 +506,15 @@ function apptFmtIst(ms) {
   return `${mo} ${d.getUTCDate()}, ${h}:${mi} ${ap}`;
 }
 
+// "Dec 4, 10–11 AM": the one-hour slot a time falls in (owner's slots, 3 Dec).
+function slotWin(ms) {
+  const d = new Date(ms + 330 * 60000);
+  const mo = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()];
+  const h = d.getUTCHours(), lab = (x) => (x % 12 || 12), mer = (x) => (x >= 12 ? "PM" : "AM");
+  const win = mer(h) === mer(h + 1) ? `${lab(h)}–${lab(h + 1)} ${mer(h + 1)}` : `${lab(h)} ${mer(h)}–${lab(h + 1)} ${mer(h + 1)}`;
+  return `${mo} ${d.getUTCDate()}, ${win}`;
+}
+
 // Appointment context (one KV read): the patient's own upcoming booking (so
 // the agent can answer/cancel/reschedule it) + times already at capacity
 // (APPT_PER_SLOT, default 2) listed as FULL so it never double-books.
@@ -513,7 +522,7 @@ async function apptCtx(cfg, digits) {
   if (!cfg) return "";
   try {
     const r = await guard.kvCommand(cfg, ["LRANGE", "appt:q", "0", "199"]);
-    const per = Number(process.env.APPT_PER_SLOT || 2);
+    const per = Number(process.env.APPT_PER_SLOT || 4);
     const now = Date.now(), count = {};
     let mine = 0;
     for (const s of (r.result || [])) {
@@ -522,7 +531,10 @@ async function apptCtx(cfg, digits) {
         if (!a.at) continue;
         if (a.ph === digits && a.at > now - 3600000) mine = a.at;
         if (a.at < now || a.at - now > 7 * 86400000) continue;
-        const key = apptFmtIst(a.at);
+        // Counted by the one-hour slot the booking falls in (3 Dec: the
+        // patient picks a slot, not a minute), so "10–11 AM" is full when it
+        // holds APPT_PER_SLOT bookings, whatever minute each was written at.
+        const key = slotWin(a.at);
         count[key] = (count[key] || 0) + 1;
       } catch (e) {}
     }
@@ -547,7 +559,7 @@ async function apptCtx(cfg, digits) {
     return (mine ? `[This patient's upcoming appointment: ${apptFmtIst(mine)}${dayWord(mine)}] ` : "")
       // "FULL slots: Wed 6:30 PM" alone was read, on 18 Nov, as this
       // patient's own appointment. Whose slots they are is said outright.
-      + (full.length ? `[Times already filled by OTHER patients — never offer these, and they are NOT this patient's appointment: ${full.join(", ")}] ` : "")
+      + (full.length ? `[FULL slots — already filled by OTHER patients, never offer these, and they are NOT this patient's appointment: ${full.join(", ")}] ` : "")
       + (!mine ? "[This patient has NO appointment booked.] " : "")
       + blocked;
   } catch (e) { return ""; }

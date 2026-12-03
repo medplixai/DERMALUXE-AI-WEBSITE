@@ -138,7 +138,8 @@ process.env.ANTHROPIC_API_KEY = "test";
 
   console.log("\n  — a full slot is not their appointment —");
   const at = Date.now() + 5 * 3600000;
-  for (const ph of ["9876500391", "9876500392"]) h.run(["LPUSH", "appt:q", JSON.stringify({ ph, name: "X", at, ts: Date.now() })]);
+  // Four in one hour slot fill it (APPT_PER_SLOT, 4 since the hour slots of 3 Dec).
+  for (const ph of ["9876500391", "9876500392", "9876500393", "9876500394"]) h.run(["LPUSH", "appt:q", JSON.stringify({ ph, name: "X", at, ts: Date.now() })]);
   asked.length = 0;
   await say("9876500313", "Hi");
   const ctx = asked[0] || "";

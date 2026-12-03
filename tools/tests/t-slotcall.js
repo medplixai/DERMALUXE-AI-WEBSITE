@@ -52,7 +52,13 @@ is(F.priority(Object.assign(rung(30, 1), { score: 50 })).s > F.priority({ phone:
 console.log("\n  — wired —");
 is(/data-act="lead-slot-ok"/.test(html) && /el\.dataset\.act === "lead-slot-ok"/.test(html), true, "the confirm button on the lead card has its handler");
 const wa = fs.readFileSync(path.join(process.env.DL_API || path.join(__dirname, "..", "..", "api"), "whatsapp.js"), "utf8");
-is(/TODAY FIRST: the soonest free time today is the first option/.test(wa) && /never twice and never as pressure/.test(wa), true, "the agent offers today first, and takes a later day without arguing");
+is(/one-hour slots ONLY: morning 10–11 AM, 11 AM–12 PM, 12–1 PM, 1–2 PM; evening 5–6 PM, 6–7 PM, 7–8 PM, 8–9 PM/.test(wa) && /the PATIENT chooses one of these slots/.test(wa) && /MORNING slots first/.test(wa) && /never twice, never as pressure/.test(wa), true, "the agent offers the doctor's hour slots, mornings first, and the patient chooses (3 Dec)");
+{
+  const { parseSlot } = require(path.join(process.env.DL_API || path.join(__dirname, "..", "..", "api"), "_slotparse.js"));
+  const at9 = Date.parse("2026-12-03T09:00:00+05:30");
+  is(["Repu 10–11 AM", "Repu 11 AM–12 PM", "Ivala 12–1 PM", "Repu 1–2 PM", "Ivala 5–6 PM", "Sat 8–9 PM", "Repu 11:00 AM"].map((x) => parseSlot(x, at9)),
+    ["2026-12-04 10:00", "2026-12-04 11:00", "2026-12-03 12:00", "2026-12-04 13:00", "2026-12-03 17:00", "2026-12-05 20:00", "2026-12-04 11:00"], "a slot window is read as the hour it starts — \"10–11 AM\" is 10 AM, not 11");
+}
 
 console.log("\n  — an open screen keeps up —");
 {

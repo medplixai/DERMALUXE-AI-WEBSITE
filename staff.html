@@ -799,7 +799,7 @@
     .rvcard .f{font-size:.82rem;padding:5px 0;border-top:1px solid var(--line)}
     .rvcard .f small{display:block;color:var(--muted)}
     /* The conversation. */
-    .ib-pane{background:var(--gl-card);border:1px solid rgba(214,206,190,.55);border-radius:var(--r);display:flex;flex-direction:column;min-height:70vh;max-height:calc(100dvh - 190px);overflow:hidden;box-shadow:var(--gl-edge),var(--gl-drop)}
+    .ib-pane{background:var(--gl-card);border:1px solid rgba(214,206,190,.55);border-radius:var(--r);display:flex;flex-direction:column;min-height:calc(100dvh - 120px);overflow:hidden;box-shadow:var(--gl-edge),var(--gl-drop)}
     .ib-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex:none}
     .ib-head > div{flex:1;min-width:0}
     .ib-head b{display:block;font-weight:600;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -827,7 +827,16 @@
     .ib-plan .nxt{margin:0;padding:4px 9px;font-size:.78rem}
     .ib-goal{font-size:.78rem;color:var(--mint-ink);background:var(--mint);border:1px solid var(--mint2);border-radius:8px;padding:3px 8px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .ib-card.more .ib-goal{white-space:normal}
-    .ib-msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px;background:var(--ink2)}
+    .ib-msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px;background:var(--ink2);min-height:48vh;scrollbar-width:auto;scrollbar-color:#b9a27a var(--ink2)}
+    /* Chats, 3 Dec (desk PDF: "display size increase, scroll bar increase"):
+       the messages keep at least half the screen, and the bar is wide enough
+       to grab with a mouse or a thumb. */
+    .ib-msgs::-webkit-scrollbar{width:14px}
+    .ib-msgs::-webkit-scrollbar-track{background:var(--ink2)}
+    .ib-msgs::-webkit-scrollbar-thumb{background:#c9b48c;border-radius:8px;border:3px solid var(--ink2)}
+    .ib-msgs::-webkit-scrollbar-thumb:hover{background:#a88d5d}
+    .ib-card:not(.more) .ib-plan{display:none}
+    .ib-card:not(.more)::after{content:"▾ inka chudandi";font-size:.75rem;color:var(--muted2)}
     /* Bigger, as the desk asked (PDF 30 Nov, point 9): the text was .9rem in
        bubbles 82% wide, hard to read at the counter. */
     .ib-b{max-width:88%;padding:10px 13px;border-radius:14px;font-size:1.02rem;line-height:1.55;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
@@ -858,7 +867,7 @@
     .ib-board .meta{margin:0 0 10px}
     .ib-board h3{font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px}
     .ib-board .ib-row{background:var(--panel)}
-    @media (max-width:899px){ .ib.open .ib-list{display:none} .ib:not(.open) .ib-pane{display:none} .ib-pane{max-height:calc(100dvh - 170px)} .ib-head .btn--call span{display:none} }
+    @media (max-width:899px){ .ib.open .ib-list{display:none} .ib:not(.open) .ib-pane{display:none} .ib-pane{min-height:calc(100dvh - 150px)} .ib-msgs{min-height:52vh} .ib-head .btn--call span{display:none} }
     @media (min-width:900px){ .ib{grid-template-columns:360px minmax(0,1fr);align-items:start} .ib-list{max-height:calc(100dvh - 190px);overflow-y:auto;padding-right:2px} #ibBack{display:none} }
 
     /* ---- Pastel highlights (owner, 7 Nov 2026): black, gold and baby pink as
