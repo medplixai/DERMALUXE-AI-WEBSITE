@@ -17,7 +17,7 @@ const grab = (name) => { const m = html.match(new RegExp("function " + name + "\
 const H = 3600000, NOW = Date.now();
 const state = { data: { appts: [] } };
 const sandbox = new Function("state", "DAYMS", "isAcad", "istToday", "fmtAt",
-  ["slotOf", "noAnsToday", "dayStartMs", "callWhy", "priority", "fuDue", "waitFor"].map(grab).join("\n") +
+  ["slotOf", "noAnsToday", "dayStartMs", "callWhy", "priority", "fuDue", "waitFor", "catOf", "catCompute", "catText"].map(grab).join("\n") +
   "\nreturn { slotOf, noAnsToday, callWhy, priority, dayStartMs };");
 const F = sandbox(state, 86400000, () => false, () => new Date().toISOString().slice(0, 10), (t) => "T" + t);
 const t0 = F.dayStartMs();
@@ -83,6 +83,12 @@ is(/if \(seg === "today"\) return todayAny\(l, t00\.getTime\(\)\)/.test(html) &&
 is(/people\.filter\(function \(l\) \{ return todayAny\(l, t00\.getTime\(\)\); \}\)\.length/.test(html), true, "and the Ee roju chip counts the same people as the tile");
 is(/id="q" type="search"[^>]*readonly onfocus="this\.removeAttribute\('readonly'\)"/.test(html), true, "the browser cannot fill the search box with the owner's number");
 is(/OUT_WHERE\[o\]/.test(html) && /noanswer: "Not answering lo; 3 gantala tarvata malli Ippude call lo vastundi"/.test(html), true, "after a call result, the desk is told which list the lead went to");
+
+// A transplant enquiry goes up the call list (owner, 3 Dec 2026).
+const htL = { ts: NOW - H, status: "new", concern: "Hair transplant", score: 50 }, acL = { ts: NOW - H, status: "new", concern: "Acne", score: 50 };
+is(F.priority(htL).s - F.priority(acL).s, 40, "a hair transplant lead ranks 40 above the same acne lead");
+is(F.priority(htL).why.some((w) => /HT · ₹60k/.test(w)), true, "and the desk is told why");
+is(F.priority(Object.assign({}, htL, { status: "visited" })).why.some((w) => /HT/.test(w)), false, "not once they have come in");
 
 console.log(fails ? `\n${fails} FAILURE(S)` : "\nthe slots get their call");
 process.exit(fails ? 1 : 0);

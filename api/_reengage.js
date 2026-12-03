@@ -117,7 +117,10 @@ async function run(cfg, max, until, ctx) {
       }
       const hrs = Math.round((Date.now() - c.lastIn) / 3600000);
       const lang = langOf(msgs);
-      const ask = wa.nowIstCtx() + `[The patient has gone quiet for about ${hrs} hour(s) after our last message. Write ONE short caring message (2-4 lines) that picks up exactly where this chat stopped, adds one genuinely useful thing, and ends with ONE easy question or two slots. No greeting, no introduction, do not repeat what we already said, no pressure. "lead" must be null. Write it in ${LANG_RULE[lang]}.]`;
+      // A hair transplant chat is nudged about the transplant (owner, 3 Dec).
+      const htfu = require("./_htfu.js");
+      const ht = htfu.isHtChat(th.msgs || msgs) ? htfu.nudgeNote() : "";
+      const ask = wa.nowIstCtx() + `[The patient has gone quiet for about ${hrs} hour(s) after our last message. Write ONE short caring message (2-4 lines) that picks up exactly where this chat stopped, adds one genuinely useful thing, and ends with ONE easy question or two slots. No greeting, no introduction, do not repeat what we already said, no pressure.${ht} "lead" must be null. Write it in ${LANG_RULE[lang]}.]`;
       const out = await wa.askClaude(hist, ask, c.name, "", sys);
       // The editor checks the language against what the patient wrote, not
       // against this English instruction.

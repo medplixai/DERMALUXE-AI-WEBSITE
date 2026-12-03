@@ -331,7 +331,7 @@ function stripTreatmentPrices(reply, opts) {
     // does not split a sentence in two and leave the number standing alone.
     const parts = line.match(/.+?(?:(?<!\b(?:rs|dr|mrs?|approx|no))[.!?]+(?=\s|$)|$)/gi) || [];
     return parts.filter((s) => {
-      const bad = amountsIn(s).filter((n) => n >= PRICE_FLOOR && !allow.has(n));
+      const bad = amountsIn(s).filter((n) => n >= PRICE_FLOOR && !allow.has(n) && !(o.htAmounts && htTotal(n)));
       if (!bad.length) return true;
       removed.push(...bad);
       return false;
@@ -377,4 +377,8 @@ async function check(cfg, out, patientText, recent, opts) {
   return res.out;
 }
 
-module.exports = { lintReply, rewrite, check, cutMidWord, dropLabel, isMetaPrefill, asksToStop, refusesCall, ALLOWED_RUPEES, stripTreatmentPrices, amountsIn, CONSULT_LINE, consultLine };
+// The hair transplant package figures a transplant chat may carry, while the
+// package runs: the package itself (a total above it is checked by htTotal).
+const htAllowed = () => (Date.now() < Date.parse("2027-01-07T00:00:00+05:30") ? [HT_PACKAGE] : []);
+
+module.exports = { htAllowed, htTotal, lintReply, rewrite, check, cutMidWord, dropLabel, isMetaPrefill, asksToStop, refusesCall, ALLOWED_RUPEES, stripTreatmentPrices, amountsIn, CONSULT_LINE, consultLine };

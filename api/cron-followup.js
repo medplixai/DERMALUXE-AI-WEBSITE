@@ -83,8 +83,13 @@ module.exports = async (req, res) => {
   const gradeD = async (ph) => (await gradeOf(ph)) === "D";
   // The paid template ladder is for the grades worth paying for: A and B get
   // days 3, 7 and 21; C gets day 3 only; D gets nothing.
-  const paidOk = async (ph, rung) => {
-    const c = qualify.cadenceOf(await gradeOf(ph));
+  // A hair transplant enquiry stays on the ladder to day 7 whatever its grade
+  // short of D (owner, 3 Dec: "hair transplantation ki baga focus cheyyali").
+  const htfu = require("./_htfu.js");
+  const paidOk = async (ph, rung, l) => {
+    const g = await gradeOf(ph);
+    const c = qualify.cadenceOf(g);
+    if (l && g !== "D" && rung <= 7 && htfu.running(now) && htfu.isHtLead(l)) return true;
     return c.paid === true || (c.paid === "day3" && rung === 3);
   };
   // The academy test comes from the ladder that now chases them, so the rule
@@ -241,13 +246,13 @@ module.exports = async (req, res) => {
         const age = now - (l.ts || 0);
         if (age < 60 * 3600000 || age > 84 * 3600000) continue; // ~day 3
         const ph = String(l.phone || "").replace(/\D/g, "").slice(-10);
-        if (ph.length !== 10 || leaveAlone(l, ph) || !(await paidOk(ph, 3))) continue;
+        if (ph.length !== 10 || leaveAlone(l, ph) || !(await paidOk(ph, 3, l))) continue;
         try {
           const nx = await guard.kvCommand(cfg, ["SET", `ntf:fu3:${ph}`, "1", "NX", "EX", "2592000"]);
           if (!nx.result) continue; // already pushed this lead
         } catch (e) { continue; }
         const first = require("./_greet.js").greetName(l.name) || "friend";
-        const line = l.concern
+        const line = htfu.isHtLead(l) && htfu.day3Line(now) ? htfu.day3Line(now) : l.concern
           ? `Meeru '${String(l.concern).slice(0, 40)}' gurinchi adigaru kada — doctor consultation tho correct plan vastundi. Ee week slots available, book cheyalante reply cheyandi 😊`
           : `Meeru mana treatments gurinchi adigaru kada — doctor consultation tho correct plan vastundi. Ee week slots available, book cheyalante reply cheyandi 😊`;
         const tpl = l.type === "instagram" ? "insta_lead_followup" : "clinic_update";
@@ -271,7 +276,7 @@ module.exports = async (req, res) => {
       const age = now - (l.ts || 0);
       if (age < minH * 3600000 || age > maxH * 3600000) continue;
       const ph = String(l.phone || "").replace(/\D/g, "").slice(-10);
-      if (ph.length !== 10 || leaveAlone(l, ph) || !(await paidOk(ph, rung))) continue;
+      if (ph.length !== 10 || leaveAlone(l, ph) || !(await paidOk(ph, rung, l))) continue;
       try {
         const nx = await guard.kvCommand(cfg, ["SET", `${marker}:${ph}`, "1", "NX", "EX", String(ttl)]);
         if (!nx.result) continue;
@@ -534,6 +539,11 @@ module.exports = async (req, res) => {
   try { inboxRows = await require("./_inbox.js").threads(cfg, 200); } catch (e) { console.error("cron: inbox rows", e && e.message); }
   const ctx = inboxRows ? { rows: inboxRows, optout: optSet } : null;
 
+  // ---- the hair transplant package's last days: one line, once, to the
+  // people who asked about it and have not booked (3 Jan 2027 only).
+  let htEnd = null;
+  try { if (room("htend")) htEnd = await htfu.endNote(cfg, { now, leaveAlone, gradeOf }); } catch (e) { console.error("cron: ht end note", e && e.message); }
+
   let reengaged = 0, rescued = null;
   try { if (room("reengage")) reengaged = (await require("./_reengage.js").run(cfg, 10, UNTIL, ctx)).sent; } catch (e) { console.error("cron: reengage", e && e.message); }
   // Rescue always runs: its alerts are cheap, and only its AI hand-back is
@@ -736,5 +746,5 @@ module.exports = async (req, res) => {
   const took = Date.now() - STARTED;
   console.log(`cron-followup ${took}ms hour=${istHour}${skipped.length ? " skipped=" + skipped.join(",") : ""}` +
     ` sent=${sent} early=${early} acad=${acad ? acad.rung1 + acad.rung3 + acad.rung7 : 0} reengaged=${reengaged} recovered=${recovered} backfilled=${backfilled} lowered=${lowered} regraded=${regraded} noans=${noansSent} hi=${hiNudged} chatleads=${chatLeads}`);
-  return res.status(200).json({ ok: true, health, ms: took, skipped, acad, checked, sent, confirmNags, slaNags, day3, day7, day21, confirmAsked, visited, rated, visit7, visit30, recalls, cycled, briefed, reminded, closing, callNags, recovered, reviewed, backfilled, lowered, regraded, noansSent, hiNudged, chatLeads, early, reengaged, rescued, assigned, overdue, photosMoved, comments, igNudge, swept, adQuiet, summed });
+  return res.status(200).json({ ok: true, htEnd, health, ms: took, skipped, acad, checked, sent, confirmNags, slaNags, day3, day7, day21, confirmAsked, visited, rated, visit7, visit30, recalls, cycled, briefed, reminded, closing, callNags, recovered, reviewed, backfilled, lowered, regraded, noansSent, hiNudged, chatLeads, early, reengaged, rescued, assigned, overdue, photosMoved, comments, igNudge, swept, adQuiet, summed });
 };

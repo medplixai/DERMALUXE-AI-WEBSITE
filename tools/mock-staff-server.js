@@ -14,7 +14,7 @@ const PORT = Number(process.env.PORT || 4599);
 const TOTAL = Number(process.env.LEADS || 640);
 const PAGE = 200;
 
-const CONCERNS = ["acne treatment", "hair fall", "pigmentation", "laser hair removal", "anti-ageing", "academy skin course"];
+const CONCERNS = ["acne treatment", "hair fall", "pigmentation", "laser hair removal", "anti-ageing", "academy skin course", "hair transplant"];
 const NAMES = ["Sita", "Ravi", "Latha", "Anil", "Meena", "Kiran", "Padma", "Suresh"];
 const leads = [];
 for (let i = 0; i < TOTAL; i++) {

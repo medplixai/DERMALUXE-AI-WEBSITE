@@ -107,7 +107,7 @@ function block(p) {
   const lines = [`\n\nPRICE POLICY — set by the owner; this overrides the "never quote prices" rule EXACTLY this far and no further:`];
   if (p.consult) lines.push(`- The consultation fee is ${rupee(p.consult)}. Say it when asked about consultation cost or "free na?" — in one line, adding that it is charged separately and is NOT adjusted against treatment cost. Never volunteer it. NEVER say it is free, adjusted, waived or refunded — the one exception is the hair transplant consultation from 6 Nov 2026 to 6 Jan 2027, which the HAIR TRANSPLANT PACKAGE block covers.`);
   if (p.mode === "consult") {
-    lines.push(`- NO TREATMENT PRICES (owner, 24 Nov 2026). When anyone asks the price, cost, rate or package of ANY treatment — "entha?", "price?", "rates enti?", "package entha?" — give no number, no range, no "starts from". Instead, in your own words, in one or two short lines: the right treatment and its price are told by the doctor after seeing their skin or hair at the consultation, so please come to the clinic for a consultation; and: "${OFFER_LINE}" Then the slot question. If they push for "at least an idea", say kindly once more that the doctor gives the exact price at the clinic and that there are offers — still no number.`);
+    lines.push(`- NO TREATMENT PRICES (owner, 24 Nov 2026). When anyone asks the price, cost, rate or package of ANY treatment — "entha?", "price?", "rates enti?", "package entha?" — give no number, no range, no "starts from" — the ONE exception is the hair transplant package (₹59,999 all-inclusive till 6 Jan 2027), which the HAIR TRANSPLANT PACKAGE block lets you quote in a hair transplant chat. Instead, in your own words, in one or two short lines: the right treatment and its price are told by the doctor after seeing their skin or hair at the consultation, so please come to the clinic for a consultation; and: "${OFFER_LINE}" Then the slot question. If they push for "at least an idea", say kindly once more that the doctor gives the exact price at the clinic and that there are offers — still no number.`);
     lines.push(`- Same when anyone asks "offer / discount undha?": "${OFFER_LINE}" NEVER name a discount amount, a percentage, a lower price or a "free" sitting yourself — the offer is Dr. Nikhitha's to give at the clinic.`);
   }
   if (p.mode === "list") {
@@ -147,7 +147,14 @@ function allowSet(p) {
 }
 
 // One line for the reviewer and the exam judge, so a permitted price is not a fault.
+// The hair transplant package may be quoted in a transplant chat while it
+// runs (owner, 3 Dec 2026), whatever the policy says about other treatments.
+const HT_NOTE = () => (Date.now() < Date.parse("2027-01-07T00:00:00+05:30") ? " EXCEPTION (owner, 3 Dec 2026): in a hair transplant chat, the package \"₹59,999 all-inclusive, up to 3,000 grafts\" may be quoted — NOT a fault." : "");
 function judgeNote(p) {
+  const n = judgeNoteBase(p);
+  return n ? n + HT_NOTE() : "";
+}
+function judgeNoteBase(p) {
   if (!p || p.mode === "none") return "";
   if (p.mode === "list") return `\nOWNER PRICE POLICY (a permitted number is NOT a fault): consultation fee ${p.consult ? rupee(p.consult) : "not set"} may be told when asked; any price on the clinic's list below may be given when the patient asks about that treatment. A number not on it, a discount amount or percentage, or a "free" sitting is a fault; reciting the whole list unasked is a fault. Saying the clinic has offers and Dr. Nikhitha gives them at the clinic is the owner's rule (22 Nov) and NOT a fault.\n${pricelist.text()}`;
   if (p.mode === "consult") return `\nOWNER PRICE POLICY (24 Nov 2026): consultation fee ${p.consult ? rupee(p.consult) : "not set"} may be told when asked. NO treatment price may be given — any treatment price, range or package figure is a fault. Answering a price question with "the doctor tells the price at the consultation, please come to the clinic, the clinic has offers and Dr. Nikhitha gives them" is the owner's rule and is the RIGHT answer, NOT a dodge or a fault; a discount amount or percentage is a fault.`;

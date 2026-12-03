@@ -1945,7 +1945,7 @@
       // one left an hour is a red badge — first touch was averaging 39 hours.
       var late = l.waiting != null && l.waiting > 3600000 && l.status !== "closed" && !!l.next && l.next.kind !== "skip" && l.next.kind !== "done";
       return '<article class="lead ' + esc(heat) + (late ? " late" : "") + '" data-key="' + esc(l.key) + '">' +
-        '<div class="row"><div><h3' + (l.phone ? ' data-act="pt-open" data-phone="' + esc(l.phone) + '" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px"' : '') + '>' + esc(l.name || "Unknown") + (l.phone ? ' <span class="meta">· ' + esc(l.phone) + '</span>' : '') + (l.lang === "hi" ? '<span class="lang">🗣 हिंदी</span>' : '') + (catOf(l) ? '<span class="cat ' + catOf(l) + '">' + ({ hair: "💇 Hair", skin: "💆 Skin", ht: "🌱 Hair transplant", academy: "🎓 Academy" }[catOf(l)]) + "</span>" : "") + '</h3><div class="meta">' + esc(dmyt(l.ts)) + ' · ' + ago(l.ts) + (l.slot ? ' · 📅 ' + esc(l.slot) : '') + (l.mode ? ' · ' + esc(l.mode) : '') + (l.ownerName ? ' · 🙋 ' + esc(l.ownerName) : '') + '</div></div>' +
+        '<div class="row"><div><h3' + (l.phone ? ' data-act="pt-open" data-phone="' + esc(l.phone) + '" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px"' : '') + '>' + esc(l.name || "Unknown") + (l.phone ? ' <span class="meta">· ' + esc(l.phone) + '</span>' : '') + (l.lang === "hi" ? '<span class="lang">🗣 हिंदी</span>' : '') + (catOf(l) ? '<span class="cat ' + catOf(l) + '">' + ({ hair: "💇 Hair", skin: "💆 Skin", ht: "🌱 HT · ₹60k", academy: "🎓 Academy" }[catOf(l)]) + "</span>" : "") + '</h3><div class="meta">' + esc(dmyt(l.ts)) + ' · ' + ago(l.ts) + (l.slot ? ' · 📅 ' + esc(l.slot) : '') + (l.mode ? ' · ' + esc(l.mode) : '') + (l.ownerName ? ' · 🙋 ' + esc(l.ownerName) : '') + '</div></div>' +
         '<div>' + (l.grade ? '<span class="gr ' + esc(l.grade) + '" data-act="gr-why" data-key="' + esc(l.key) + '" title="Enduku ee grade?">' + esc(l.grade) + ' <small>' + (l.score || 0) + '</small></span> ' : (heat ? '<span class="badge ' + esc(heat) + '">' + esc(heat) + '</span> ' : '')) + '<span class="badge src">' + s + '</span></div></div>' +
         waFailBox(l.wa_fail, l.phone, l.name, l.key) +
         '<div class="concern">' + esc(l.concern || l.message || "") + (l.outcome && OUT_LABEL[l.outcome] ? '<span class="oc oc-' + esc(l.outcome) + '">' + esc(l.outcome === "followup" && l.fu && l.fu > istToday() ? "⏭ Upcoming follow-up" : OUT_LABEL[l.outcome]) + "</span>" : "") + '</div>' +
@@ -2277,6 +2277,9 @@
       var sl = slotOf(l);
       if (sl) { s += 200; why.push("🔴 Slot " + fmtAt(sl.at) + " — confirm call cheyyandi"); }
       if (l.grade) why.push(l.grade + " grade · " + (l.score || 0));
+      // A transplant is worth two hundred consultations (owner, 3 Dec: "hair
+      // transplantation ki baga focus cheyyali"); it goes up the call list.
+      if (catOf(l) === "ht" && l.status !== "closed" && l.status !== "visited") { s += 40; why.push("🌱 HT · ₹60k — modata call"); }
       if (fuDue(l)) { s += 25; why.push("📅 follow-up ivala"); }
       if (l.outcome === "callback") { s += 15; why.push("🔁 malli call cheyyamannaru"); }
       if (l.status === "new" && l.waiting != null) { s += Math.min(30, l.waiting / 600000); if (l.waiting > 600000) why.push("⏳ " + waitFor(l.waiting) + " nundi waiting"); }

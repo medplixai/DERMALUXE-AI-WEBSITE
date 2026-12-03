@@ -1947,9 +1947,16 @@ module.exports = async (req, res) => {
         // The closing line names the consultation fee only when the policy
         // has one, and never for a hair transplant chat — that assessment is
         // the owner's own package offer and the brief says what it costs.
-        const ht = adLead === "hair transplant" || /transplant|graft|\bfue\b|\bdhi\b/i.test(String(out.reply || "") + " " + text);
+        const ht = adLead === "hair transplant" || /transplant|graft|\bfue\b|\bdhi\b/i.test(String(out.reply || "") + " " + text)
+          || require("./_goal.js").HT.test(hist.slice(-8).map((h) => h && h.u).filter(Boolean).join(" "));
         const fee = !ht && pol.mode !== "none" && pol.consult ? pol.consult : 0;
-        const cut = lint.stripTreatmentPrices(out.reply, { allow, fee });
+        // The one treatment price that may stand (owner, 3 Dec 2026, "cheyyi"):
+        // the hair transplant package in a hair transplant chat. 23 of 56
+        // transplant enquiries in a month asked the price; the agent could not
+        // say the ₹59,999 the poster and the website already print, and the
+        // patient went quiet. Only while the package runs, only in such a chat.
+        if (ht) for (const n of lint.htAllowed()) allow.add(n);
+        const cut = lint.stripTreatmentPrices(out.reply, { allow, fee, htAmounts: ht });
         if (cut.removed.length) { console.log("wa: price removed", digits.slice(-4), cut.removed.join(",")); out.reply = cut.reply; }
         // The spoken reply is cut out of the text before the editor runs, so
         // it needs the same block — or the patient hears the price the text

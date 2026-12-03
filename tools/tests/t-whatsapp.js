@@ -295,11 +295,17 @@ const clear = () => { sent.length = 0; h.sent.length = 0; };
   const CONSULT = lintMod.CONSULT_LINE, NO_FEE = lintMod.consultLine(0);
   claude.push({ reply: "Hair transplant gurinchi cheppandi — entakalam nundi hair fall undi?", lead: null });
   await say("9876500023", "hair transplant kavali");
+  // Since 3 Dec 2026 (owner, "cheyyi") the package price itself may stand in
+  // a hair transplant chat; any other figure for the transplant is still cut.
   claude.push({ reply: "FUE package ₹59,999 all-inclusive andi, 3,000 grafts varaku. Surgeon garu scalp chusi cheptaru. Assessment ki eppudu ravagalaru?", lead: null });
   await say("9876500023", "cost entha?");
+  const pkg = (lastText("9876500023") || {}).text || "";
+  is([/₹59,999 all-inclusive/.test(pkg), /₹300/.test(pkg)], [true, false], "in a hair transplant chat the package price stands, with no ₹300 line beside it");
+  claude.push({ reply: "FUE ₹45,000 ki chestamu andi. Surgeon garu scalp chusi cheptaru. Assessment ki eppudu ravagalaru?", lead: null });
+  await say("9876500023", "discount enta?");
   const priced = (lastText("9876500023") || {}).text || "";
-  is([/59,999/.test(priced), priced.endsWith(NO_FEE), /₹300/.test(priced), /Surgeon garu scalp chusi cheptaru/.test(priced)], [false, true, false, true],
-    "₹59,999 and its sentence are gone, the rest stays, and a hair transplant chat ends with the consultation line WITHOUT a ₹300 clause (the owner's HT assessment is its own offer)");
+  is([/45,000/.test(priced), priced.endsWith(NO_FEE), /₹300/.test(priced), /Surgeon garu scalp chusi cheptaru/.test(priced)], [false, true, false, true],
+    "a transplant figure that is not the package is gone with its sentence, the rest stays, and the chat ends with the consultation line WITHOUT a ₹300 clause");
   claude.push({ reply: "Pigmentation ki PICO laser sessions ₹18,800 avutayi andi. Eppudu ravagalaru?", lead: null });
   await say("9876500026", "pigmentation laser cost?");
   const pico = (lastText("9876500026") || {}).text || "";
@@ -307,10 +313,10 @@ const clear = () => { sent.length = 0; h.sent.length = 0; };
   // The spoken reply is cut out of the text before the editor runs; the
   // review of 9 Nov found the voice note could still say the price.
   spoken.length = 0;
-  claude.push({ reply: "Package ₹59,999 andi, surgeon garu chustaru.\nVOICE_SCRIPT: Package yaabhai tommidi vela tommidi vandala tommidi rupayalu, ante ₹59,999 andi. Surgeon garu scalp chusi cheptaru.", lead: null });
+  claude.push({ reply: "Package ₹45,000 andi, surgeon garu chustaru.\nVOICE_SCRIPT: Package nalabhai aidu vela rupayalu, ante ₹45,000 andi. Surgeon garu scalp chusi cheptaru.", lead: null });
   await say("9876500027", "voice lo cheppandi, hair transplant cost entha?");
   const spokenText = (lastText("9876500027") || {}).text || "";
-  is([spoken.length, /59,999/.test(spoken[0] || ""), /59,999/.test(spokenText), /Surgeon garu scalp chusi cheptaru/.test(spoken[0] || "")], [1, false, false, true],
+  is([spoken.length, /45,000/.test(spoken[0] || ""), /45,000/.test(spokenText), /Surgeon garu scalp chusi cheptaru/.test(spoken[0] || "")], [1, false, false, true],
     "the voice note is spoken from a script with the price struck as well — the patient neither reads nor hears it");
   claude.push({ reply: "Consultation ₹300 matrame andi. Repu eppudu ravagalaru?", lead: null });
   await say("9876500023", "consultation fee?");
