@@ -130,7 +130,7 @@ function lintReply(out, patientText, recent, opts) {
   // Prices: the site never quotes treatment prices; the academy's fees are published.
   const rupees = [...prose.matchAll(/₹\s?([\d,]{3,})|(?:rs\.?|inr)\s?([\d,]{3,})/gi)].map((m) => Number((m[1] || m[2]).replace(/,/g, ""))).filter((n) => n >= 100);
   const odd = [...new Set(rupees.filter((n) => !ALLOWED_RUPEES.has(n) && !htTotal(n) && !(o.allow && o.allow.has(n))))];
-  if (odd.length) faults.push({ code: "price_quoted", note: `₹${odd.join(", ₹")} cheppav — treatment prices eppudu cheppakudadu; "consultation lo doctor exact plan istaru" ani cheppi slot adugu (allowed: academy seat ₹9,999; launch ₹49,999 / ₹99,999; regular ₹1,00,000 / ₹2,00,000; hair transplant package ₹59,999 + ₹20 per graft beyond 3,000, till 6 Dec)` });
+  if (odd.length) faults.push({ code: "price_quoted", note: `₹${odd.join(", ₹")} cheppav — treatment prices eppudu cheppakudadu; "consultation lo doctor exact plan istaru" ani cheppi slot adugu (allowed: academy seat ₹9,999; launch ₹49,999 / ₹99,999; regular ₹1,00,000 / ₹2,00,000; hair transplant package ₹59,999 + ₹20 per graft beyond 3,000, till 6 Jan)` });
 
   if (MEDICINE.test(prose)) faults.push({ code: "medicine", note: "medicine peru / dose cheppav — receptionist medicines cheppadu; lifestyle tips matrame, medicines doctor consultation lo" });
 
