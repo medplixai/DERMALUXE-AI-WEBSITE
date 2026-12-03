@@ -7,7 +7,7 @@
 // booked, whether they have been a patient before — never from a guess. The
 // next step is the one missing piece on the way to it.
 
-const HT_ENDS = Date.parse("2026-12-07T00:00:00+05:30");
+const HT_ENDS = Date.parse("2027-01-07T00:00:00+05:30");
 
 const GOALS = {
   redirect:      { label: "Job / vere pani — application ki pampu", rule: "Not a patient. Point them at the job application or support@dermaluxe.ai once; no slots, no treatment talk." },

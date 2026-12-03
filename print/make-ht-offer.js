@@ -109,7 +109,7 @@ const page = (W, H, tall, te) => { const T = (en, tel) => (te ? tel : en); retur
       <div class="amt">₹59,999</div>
       <div class="inc">${T("All-inclusive — surgery + medical expenses", "అన్నీ కలిపి — సర్జరీ + మెడికల్ ఖర్చులు")}</div>
       <div class="inc-te">${T("సర్జరీ, మెడికల్ ఖర్చులు అన్నీ కలిపి", "All-inclusive — surgery + medical expenses")}</div>
-      <div class="dates">${T("6 NOVEMBER – 6 DECEMBER 2026", "6 నవంబర్ – 6 డిసెంబర్ 2026")}</div>
+      <div class="dates">${T("6 NOVEMBER 2026 – 6 JANUARY 2027", "6 నవంబర్ 2026 – 6 జనవరి 2027")}</div>
       <div class="free" data-owner="ht-offer-2026-11">${T("Hair transplant consultation FREE", "హెయిర్ ట్రాన్స్‌ప్లాంట్ కన్సల్టేషన్ ఉచితం")}</div>
       <div class="tc">${T("T&amp;C apply · beyond 3,000 grafts ₹20 per graft · grafts needed &amp; suitability decided by the surgeon", "నిబంధనలు వర్తిస్తాయి · 3,000 గ్రాఫ్ట్‌లకు మించి ప్రతి గ్రాఫ్ట్‌కు ₹20 · ఎన్ని గ్రాఫ్ట్‌లు అవసరమో, మీకు సరిపోతుందో లేదో సర్జన్ నిర్ణయిస్తారు")}</div>
     </div>

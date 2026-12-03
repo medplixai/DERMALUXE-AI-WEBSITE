@@ -12,13 +12,13 @@ const facts = require("./_facts.js");
 // from. The regular ones were missing: an honest "regular ₹1,00,000" tripped
 // price_quoted, and the rewrite "fixed" it to "regular ₹99,999" (6 Nov).
 const ALLOWED_RUPEES = new Set([9999, 49999, 99999, 100000, 200000,
-  // the hair transplant package, 6 Nov – 6 Dec 2026 (owner, 7 Nov)
-  ...(Date.now() < Date.parse("2026-12-07T00:00:00+05:30") ? [59999] : [])]);
+  // the hair transplant package, 6 Nov 2026 – 6 Jan 2027 (owner, 7 Nov)
+  ...(Date.now() < Date.parse("2027-01-07T00:00:00+05:30") ? [59999] : [])]);
 // Beyond the package's 3,000 grafts the owner charges ₹20 a graft (9 Nov), so
 // an honest total for 3,500 grafts is ₹69,999 — the package plus a whole
 // number of ₹20s. Up to 3,000 extra grafts; anything else is still caught.
 const HT_PACKAGE = 59999, HT_PER_GRAFT = 20;
-const htTotal = (n) => Date.now() < Date.parse("2026-12-07T00:00:00+05:30") && n > HT_PACKAGE && n <= HT_PACKAGE + HT_PER_GRAFT * 3000 && (n - HT_PACKAGE) % HT_PER_GRAFT === 0;
+const htTotal = (n) => Date.now() < Date.parse("2027-01-07T00:00:00+05:30") && n > HT_PACKAGE && n <= HT_PACKAGE + HT_PER_GRAFT * 3000 && (n - HT_PACKAGE) % HT_PER_GRAFT === 0;
 // Medicines and doses — never from a receptionist.
 const MEDICINE = /(\b\d+\s?(mg|ml|mcg)\b|\btablet(s)?\b|\bcapsule(s)?\b|\bointment\b|\bminoxidil\b|\bfinasteride\b|\bisotretinoin\b|\btretinoin\b|\bhydroquinone\b|\bketoconazole\b|\bclindamycin\b|\bbenzoyl\b|\badapalene\b|\bbetamethasone\b|\bclobetasol\b|\bfluconazole\b|\bterbinafine\b|\bazithromycin\b|\bdoxycycline\b|\bmetformin\b)/i;
 // Conditions the agent must not guess at in plain chat.

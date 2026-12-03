@@ -478,14 +478,14 @@ ok(/docs\.regLine\(doc\.reg\)/.test(daily), "3.2 Expl. IV · the poster's doctor
 ok(/docs\.regLine\("nikhitha"\)/.test(read("api/_trust.js")), "3.2 Expl. III · the WhatsApp doctor card carries it");
 
 // The owner's second decision, 7 Nov 2026: a hair transplant package of
-// ₹59,999 for 6 Nov – 6 Dec, with the hair transplant consultation free in
+// ₹59,999 for 6 Nov – 6 Jan, with the hair transplant consultation free in
 // those dates. They were told first that a free procedure or consultation is
 // the "inducement for patients" 10.1(iv) grades SERIOUS, and chose to drop the
 // poster's "Hair transplant FREE" for an all-inclusive price, but to keep the
 // free consultation. The one line carrying it is marked data-owner; it is
 // named here on every run so the audit never reads as clean over it.
 const ownerOffer = files.filter((f) => /data-owner="ht-offer-2026-11"/.test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(ROOT, f));
-if (ownerOffer.length) console.log("  !   8.1(x) · a free hair transplant consultation IS offered, by the owner's decision of 7 Nov 2026 (6 Nov – 6 Dec): " + ownerOffer.join(", "));
+if (ownerOffer.length) console.log("  !   8.1(x) · a free hair transplant consultation IS offered, by the owner's decision of 7 Nov 2026 (6 Nov – 6 Jan): " + ownerOffer.join(", "));
 const ownerCases = files.filter((f) => /data-owner="dr-jaishree-cases"/.test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(ROOT, f));
 if (ownerCases.length) console.log("  !   8.1(iii) · \"1000+ cases performed\" IS published on the surgeon's card, by the owner's decision of 9 Nov 2026: " + ownerCases.join(", "));
 

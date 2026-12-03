@@ -121,7 +121,7 @@ const outs = (ph) => h.run(["LRANGE", `ib:m:${ph}`, "0", "-1"]).map((x) => JSON.
   is(L.lintReply(r, "Akkadike vachaka chestanu madam", [], {}).map((f) => f.code).includes("no_next_step"), true, "somebody with no slot still gets one");
 
   const src = require("fs").readFileSync(path.join(API, "_facts.js"), "utf8");
-  is(/"6 December varaku" — never "ee month/.test(src), true, "the hair transplant offer is named by its end date, not 'this month'");
+  is(/"6 January varaku" — never "ee month/.test(src), true, "the hair transplant offer is named by its end date, not 'this month'");
 
   console.log(fails ? `\n${fails} FAILURE(S)` : "\nheld slots stay quiet, and one stumble is not an outage");
   process.exit(fails ? 1 : 0);

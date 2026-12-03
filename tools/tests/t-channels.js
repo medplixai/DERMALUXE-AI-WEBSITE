@@ -75,11 +75,11 @@ const hook = { token: "hook" };
   is([/6 November 2026, 10:32 AM/.test(onTheDay), /NEVER invent one/.test(onTheDay), /GRAND OPENING/.test(dayAfter)], [true, true, false], "every agent knows the opening until the day is over, and stops inviting after it");
   Date.now = () => Date.parse("2026-11-20T10:00:00+05:30");
   const htOn = facts.clinicFacts("WhatsApp", "");
-  Date.now = () => Date.parse("2026-12-07T00:30:00+05:30");
+  Date.now = () => Date.parse("2027-01-07T00:30:00+05:30");
   const htOff = facts.clinicFacts("WhatsApp", "");
   Date.now = realNow;
   is([/₹59,999 all-inclusive, up to 3,000 grafts/.test(htOn), /NEVER call the hair transplant or the surgery "free"/.test(htOn), /HAIR TRANSPLANT PACKAGE/.test(htOff)], [true, true, false],
-    "the hair transplant package is known until 6 December, never as 'free', and gone the day after");
+    "the hair transplant package is known until 6 January (extended on 3 Dec), never as 'free', and gone the day after");
   is(/₹20 per graft/.test(htOn), true, "and the agent knows grafts beyond 3,000 are ₹20 each (owner, 9 Nov)");
   // The editor must let an honest total through — 3,500 grafts is ₹59,999 +
   // 500 × ₹20 — and still catch a number that is not the package plus ₹20s.

@@ -249,9 +249,9 @@ const P6 = `<section class="pg">
 // put back on the website by the owner's decision of 27 Oct after being told
 // that NMC 8.1(v) says such a photograph shall not be used to promote. It
 // carries the website's own caption here too. The package box prints only
-// while the package runs (to 6 Dec 2026) — re-run this script after that and
+// while the package runs (to 6 Jan 2027) — re-run this script after that and
 // the box is gone.
-const HT_PACKAGE = Date.now() < Date.parse("2026-12-07T00:00:00+05:30");
+const HT_PACKAGE = Date.now() < Date.parse("2027-01-07T00:00:00+05:30");
 const HT_TECH = [
   ["FUE", "Follicular Unit Extraction", "ఫోలిక్యులర్ యూనిట్ ఎక్స్‌ట్రాక్షన్", "Follicles taken one by one from the back of the scalp — no linear scar.", "తల వెనుక భాగం నుండి మూలాలు ఒక్కొక్కటిగా తీస్తారు — గీత మచ్చ ఉండదు."],
   ["DHI", "Direct Hair Implantation", "డైరెక్ట్ హెయిర్ ఇంప్లాంటేషన్", "Implanter pen for denser packing and a precise hairline.", "ఇంప్లాంటర్ పెన్‌తో దట్టంగా, ఖచ్చితమైన హెయిర్‌లైన్."],
@@ -282,7 +282,7 @@ const PHT = `<section class="pg">
   </div>
   <div class="tech3">${HT_TECH.map(([a, b, bt, e, t]) => `<article><b>${a}</b><h3>${b}</h3><p class="t3te">${te(bt)}</p><p>${e}</p>${te(t)}</article>`).join("")}</div>
   <ol class="tl">${HT_TIME.map(([w, e, t]) => `<li><b>${w}</b><span>${e}</span>${te(t)}</li>`).join("")}</ol>
-  ${HT_PACKAGE ? `<div class="pkg"><div class="pkg-l"><span>Grand opening package · 6 Nov – 6 Dec 2026</span><b>₹59,999</b><i>all-inclusive</i></div>
+  ${HT_PACKAGE ? `<div class="pkg"><div class="pkg-l"><span>Grand opening package · 6 Nov 2026 – 6 Jan 2027</span><b>₹59,999</b><i>all-inclusive</i></div>
     <div class="pkg-r" data-owner="ht-offer-2026-11"><p><b>Up to 3,000 grafts</b> — FUE surgery and medical expenses together. Grafts beyond 3,000 are ₹20 each, told before booking. Hair transplant consultation is free in these dates.</p>
     <span data-owner="ht-offer-2026-11">${te("3,000 గ్రాఫ్ట్‌ల వరకు — సర్జరీ, మెడికల్ ఖర్చులు అన్నీ కలిపి. 3,000 కు మించి ప్రతి గ్రాఫ్ట్ ₹20, బుకింగ్‌కు ముందే చెబుతారు. ఈ తేదీల్లో హెయిర్ ట్రాన్స్‌ప్లాంట్ కన్సల్టేషన్ ఉచితం.")}</span></div></div>` : ""}
   ${foot(7)}
