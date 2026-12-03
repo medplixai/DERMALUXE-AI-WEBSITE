@@ -1744,8 +1744,18 @@ module.exports = async (req, res) => {
       const [stR, ocR] = lk ? await Promise.all([guard.kvCommand(cfg, ["HGET", "dl_status", lk]).catch(() => ({})), guard.kvCommand(cfg, ["HGET", "dl_outcome", lk]).catch(() => ({}))]) : [{}, {}];
       const f0 = (qrec0 && qrec0.facts) || {};
       if (!acad) acad = AM.detect({ text, hist, concern: (last && last.concern) || f0.problem || "", type: last && last.type, ad: acadAd });
-      const g = require("./_goal.js").goalFor({
-        concern: acad === "lead" ? "Academy course enquiry" : (last && last.concern) || f0.problem || "", type: last && last.type, km: qrec0 ? qrec0.km : null, intent: f0.intent,
+      // The patient's own words and the ad they came from count too (owner,
+      // 3 Dec: everyone who needs a transplant gets the transplant goal). The
+      // saved concern often says only "Hair fall" while the chat says "bald
+      // ayyindi", and a new chat has no saved concern at all.
+      const GL = require("./_goal.js");
+      const saidAll = [text].concat(hist.slice(-6).map((h) => h && h.u)).filter(Boolean).join(" ");
+      let adR = null;
+      try { adR = JSON.parse(((await guard.kvCommand(cfg, ["GET", `ad:ref:${digits}`]).catch(() => ({}))) || {}).result || "null"); } catch (e) {}
+      const htSaid = GL.HT.test(saidAll) || (adR && adR.headline && adConcern(adR.headline) === "hair transplant");
+      const baseConcern = (last && last.concern) || f0.problem || "";
+      const g = GL.goalFor({
+        concern: acad === "lead" ? "Academy course enquiry" : htSaid && !GL.HT.test(baseConcern) ? (baseConcern + " · hair transplant / baldness").replace(/^ · /, "") : baseConcern || (/hair ?fall|hairfall|juttu|hair loss/i.test(saidAll) ? "hair fall" : ""), type: last && last.type, km: qrec0 ? qrec0.km : null, intent: f0.intent,
         status: stR && stR.result, outcome: ocR && ocR.result, booked: /upcoming appointment/.test(apptLine), treatedBefore: !!known,
         name: (last && last.name) || f0.name || (profile && profile.name) || "", slot: last && (last.slot || last.date),
       });
@@ -1758,7 +1768,7 @@ module.exports = async (req, res) => {
       const townKnown = !!(qrec0 && (qrec0.km != null || qrec0.place || f0.village || f0.place));
       // Not for a job seeker: on 13 Nov one finished her application, said
       // "Ok", and was offered "Repu 11:30 AM" — which she took for an interview.
-      const slotsFit = ["clinic_consult", "video_consult", "ht_consult", "return_visit"].includes(g.key);
+      const slotsFit = ["clinic_consult", "video_consult", "ht_consult", "ht_date", "return_visit"].includes(g.key);
       if (!acad && slotsFit && hist.length >= 2 && concernKnown && townKnown && !/upcoming appointment/.test(apptLine)) extraCtx += '[OFFER SLOTS NOW — concern and town are known; put 6-9 "slots" in this reply] ';
     } catch (e) {}
     const ar0 = await guard.kvCommand(cfg, ["GET", `ad:ref:${digits}`]).catch(() => ({}));

@@ -98,6 +98,14 @@ const hook = { token: "hook" };
     ["ht_consult", "clinic_consult", true], "baldness and a receding hairline go to the transplant consultation (owner, 7 Nov), hair fall alone does not, and surgery is never promised");
   is([G({ concern: "" }).next, G({ concern: "Acne" }).next, G({ concern: "Acne", name: "Ravi" }).next], ["concern adugu", "peru adugu", "2 slots offer cheyyi"],
     "and the next step is the one missing piece on the way to it");
+  // 3 Dec 2026, owner: "hair transplantation avasaram unnavallaki hair
+  // transplantation book chesela goal pettu".
+  is([/book/i.test(G({ concern: "baldness" }).label), /transplant date/i.test(G({ concern: "baldness" }).rule), G({ concern: "baldness", name: "Ravi" }).next.includes("HT date"),
+      G({ concern: "Hair transplant", treatedBefore: true }).key, G({ concern: "Acne", treatedBefore: true }).key, G({ concern: "Hair transplant", booked: true }).key],
+    [true, true, true, "ht_date", "return_visit", "show_up"],
+    "a transplant enquiry aims at booking the transplant: assessment first, the date at that visit; somebody already seen is asked to fix the date; a booked slot stays a booked slot");
+  is([/crown/.test(G({ concern: "Hair fall" }).rule), /crown/.test(G({ concern: "Acne" }).rule), G({ concern: "Hair fall" }).key],
+    [true, false, "clinic_consult"], "hair fall alone stays a consultation, but the agent asks once whether the hairline or the crown has gone, which is who a transplant is for");
   const GF = require(path.join(API, "_goal.js")).fromChat;
   is([GF(["hi", "hair transplant cost entha?"]).key, GF(["academy course details kavali"]).key, GF(["acne undi"], { name: "Sita" }).next],
     ["ht_consult", "academy_seat", "10-digit mobile number adugu (WhatsApp lo slot confirm kosam)"],
