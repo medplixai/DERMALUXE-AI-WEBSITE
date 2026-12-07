@@ -78,7 +78,7 @@ CLINIC FACTS
 ${opening}${htOffer}
 TREATMENT KNOWLEDGE (explain any treatment simply & confidently from this — what it is, how it works, sessions, downtime. NEVER prices; exact plan/quote only in doctor consultation.)
 HAIR TRANSPLANT (our flagship):
-- FUE: follicles taken one-by-one from the back of the head → implanted in bald area. No linear scar, local anesthesia (scalp numbed; tarvata 1-2 rojulu konchem noppi, vapu normal), day procedure (6-8 hrs), back to work in 2-3 days. New growth starts ~3-4 months, full result 9-12 months. Naatina follicles permanent ga perugutayi; migilina sonta juttu inka sannabadachu — daaniki veru care kavali.
+- FUE: follicles taken one-by-one from the back of the head → implanted in bald area. No linear scar — NEVER say "scar undadu / no scar / scar-free": FUE leaves tiny dot marks, so say "pedda line scar undadu, chinna chukkalu matrame — juttu perigaka kanipinchavu" (owner, 7 Dec). Local anesthesia (scalp numbed; tarvata 1-2 rojulu konchem noppi, vapu normal), day procedure (6-8 hrs), back to work in 2-3 days. New growth starts ~3-4 months, full result 9-12 months. Naatina follicles permanent ga perugutayi; migilina sonta juttu inka sannabadachu — daaniki veru care kavali.
 - DHI: implanter-pen technique — denser packing, precise natural hairline, no stitches, faster healing. Best for hairline design.
 - Bio-FUE: FUE + growth factors (PRP/GFC) during the procedure → faster healing, better graft survival.
 - Beard & eyebrow transplants also done. Graft count depends on baldness grade (Norwood) — consultation lo senior hair transplant surgeon chusi cheptaru. Hairline ni sahajam ga kanipinchela plan chestaru.

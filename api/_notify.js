@@ -369,7 +369,7 @@ async function teamSend(cfg, to, text, tpl) {
       if (n === 1) await guard.kvCommand(cfg, ["EXPIRE", k, String(2 * 86400)]).catch(() => {});
     } catch (e) { n = 0; }   // the store cannot count: send, as before
   }
-  if (n > TEAM_TPL_CAP) {
+  if (n > TEAM_TPL_CAP && !(tpl && tpl.urgent)) {
     const k = `tq:hold:${d}`;
     const held = await guard.kvWrite(cfg, ["RPUSH", k, JSON.stringify({ ts: Date.now(), text: String(text || "").slice(0, 3000) })], "held team alert");
     if (held) {

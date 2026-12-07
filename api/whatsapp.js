@@ -118,6 +118,26 @@ function twilioSignatureValid(req, authToken) {
   }
 }
 
+// When a reply must raise the alarm whatever the model decided (7 Dec).
+// A reaction: a symptom AND something used or done, said as what happened —
+// "transplant tarvata vapu untunda?" is a question, not a reaction.
+const REACTION = /(reaction|allerg|side ?effects?|dadurl|dadhurl|daddurl|pokkul|avirul|mantal|manta ga|manta(ga)? undi|vapu|vaapu|swell|burning|rash|bobbal|బొబ్బ|దద్దుర్|మంట|వాపు|ఎలర్జీ|అలర్జీ)/i;
+const AFTER_USE = /(vadina|vaadina|vadaka|vaadaka|vadithe|vaadithe|use chesi|use chesina|apply|pettina|pettaka|tarvatha|tharuvatha|taruvata|tarvata|after|cream|tablet|medicine|mandu|mandulu|ointment|peel|laser|treatment|injection|sitting|వాడిన|వాడాక|తర్వాత|మందు)/i;
+const ASKING = /\?|untunda|vastunda|avutunda|untaya|vastaya|will (it|there|i)|does it|is there|can it|ఉంటుందా|వస్తుందా/i;
+// "Team ki alert chesanu" is a promise of a call. A plain "team ki cheptanu"
+// is too, but only in a chat about something going wrong — the same words
+// pass on an HR document or "6:30 ki vastanu" (three such in two weeks).
+const TOLD_TEAM = /(alert chesanu|team ki (ippude |ventane |urgent ga )?alert|urgent ga (pampanu|cheppanu|cheptunnanu)|alerted (the|our) team)/i;
+const TOLD_TEAM_SOFT = /(team ki (ippude |ventane )?(cheppanu|cheptunnanu|cheptanu|pampanu|pampistunnanu)|doctor garu? ki (pampanu|cheppanu|cheptunnanu)|(told|informed) (the|our) (team|doctor))/i;
+const TROUBLE = /(emergency|hospital|serious|reaction|vapu|vaapu|mantalu|swelling|allerg|oopiri|breath)/i;
+function urgentReason(patientText, reply) {
+  const t = String(patientText || "");
+  if (REACTION.test(t) && AFTER_USE.test(t) && !ASKING.test(t)) return "Treatment / medicine tarvata reaction: " + t.replace(/\s+/g, " ").slice(0, 120);
+  const r = String(reply || "");
+  if (TOLD_TEAM.test(r) || (TOLD_TEAM_SOFT.test(r) && TROUBLE.test(r))) return "Agent patient ki 'team ki alert chesanu' ani cheppindi — ventane call cheyandi";
+  return "";
+}
+
 async function getHistory(cfg, key) {
   try {
     const r = await guard.kvCommand(cfg, ["GET", key]);
@@ -2035,6 +2055,15 @@ module.exports = async (req, res) => {
 
   // 🚨 Medical urgency the model flagged → wake the care team immediately.
   // One alert per patient per 2h so a long worried chat can't spam the team.
+  //
+  // Two cases no longer wait on the model (owner, 7 Dec, "cheyyi"). On Sunday
+  // 6 Dec a patient of ours wrote that his face had swollen and was burning
+  // after the medicines; he asked five times for somebody to call, the agent
+  // told him five times "team ki alert chesanu", and nobody wrote to him — we
+  // cannot even tell whether the alert went. A reaction after a treatment or
+  // a medicine is urgent by code, and so is any reply that tells the patient
+  // the team has been told: a promise like that has to be true.
+  if (!out.urgent) { const why = urgentReason(text, out.reply); if (why) { out.urgent = why; console.log("wa: urgent by rule", digits.slice(-4)); } }
   if (out.urgent) {
     try {
       let go = true;
@@ -2043,9 +2072,15 @@ module.exports = async (req, res) => {
         go = !!(nx && nx.result);
       }
       if (go) {
+        // The doctors too: a reaction is theirs to judge (owner, 7 Dec).
+        let doctors = [];
+        try {
+          const ur = await guard.kvCommand(cfg, ["HGETALL", "staff:users"]);
+          doctors = Object.entries(guard.hashOf(ur && ur.result) || {}).filter(([, v]) => { try { const u = JSON.parse(v); return u && !u.off && u.role === "doctor"; } catch (e) { return false; } }).map(([ph]) => ph);
+        } catch (e) {}
         const team = Array.from(new Set(
           String(process.env.LEAD_NOTIFY_PHONES || "9989325777,9949134666").split(",")
-            .concat(guard.ownerPhones())
+            .concat(guard.ownerPhones()).concat(doctors)
             .map((x) => x.replace(/\D/g, "").slice(-10)).filter((x) => x.length === 10)));
         const who = (out.lead && out.lead.name) || profileName || "Patient";
         try {
@@ -2057,7 +2092,11 @@ module.exports = async (req, res) => {
           });
         } catch (e) { console.error("push: urgent", e && e.message); }
         const body = `🚨 *URGENT — patient ki ventane call cheyandi!*\n\n👤 ${who}\n📱 ${digits}\n⚠️ ${String(out.urgent).slice(0, 200)}\n\n💬 "${String(text).slice(0, 160)}"\n\nAgent vaalliki clinic number ichhindi — kaani mana nunchi call vellite better 🙏`;
-        for (const to of team) await notify.teamSend(cfg, to, body).catch(() => {});
+        // Never held back by the daily alert cap: this one is a person in trouble.
+        let reached = 0;
+        for (const to of team) { if (await notify.teamSend(cfg, to, body, { urgent: true }).catch(() => false)) reached++; }
+        console.log("wa: urgent alert", digits.slice(-4), `${reached}/${team.length} reached`);
+        if (!reached) console.error("wa: urgent alert reached NOBODY", digits.slice(-4));
       }
     } catch (e) { console.error("wa: urgent alert", e && e.message); }
   }
@@ -2163,3 +2202,4 @@ module.exports.askClaude = askClaude;
 module.exports.recordRating = recordRating;
 module.exports.nowIstCtx = nowIstCtx;
 module.exports.recordStatuses = recordStatuses;
+module.exports.urgentReason = urgentReason;

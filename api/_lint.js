@@ -19,6 +19,8 @@ const ALLOWED_RUPEES = new Set([9999, 49999, 99999, 100000, 200000,
 // number of ₹20s. Up to 3,000 extra grafts; anything else is still caught.
 const HT_PACKAGE = 59999, HT_PER_GRAFT = 20;
 const htTotal = (n) => Date.now() < Date.parse("2027-01-07T00:00:00+05:30") && n > HT_PACKAGE && n <= HT_PACKAGE + HT_PER_GRAFT * 3000 && (n - HT_PACKAGE) % HT_PER_GRAFT === 0;
+// A scar-free promise, but not "no linear scar" (or its Tenglish), which is true.
+const NO_SCAR = /(?<!linear |line |pedda line |long )\b(scar|scars|gaata|gaatu|మచ్చ)\s*(undadu|undavu|ledu|levu|raadu|radu|ravu|ఉండదు|రాదు)|\bno\s+(visible\s+)?scars?\b(?!\s*line)|\bscar[- ]?free\b|\bscarless\b/i;
 // Medicines and doses — never from a receptionist.
 const MEDICINE = /(\b\d+\s?(mg|ml|mcg)\b|\btablet(s)?\b|\bcapsule(s)?\b|\bointment\b|\bminoxidil\b|\bfinasteride\b|\bisotretinoin\b|\btretinoin\b|\bhydroquinone\b|\bketoconazole\b|\bclindamycin\b|\bbenzoyl\b|\badapalene\b|\bbetamethasone\b|\bclobetasol\b|\bfluconazole\b|\bterbinafine\b|\bazithromycin\b|\bdoxycycline\b|\bmetformin\b)/i;
 // Conditions the agent must not guess at in plain chat.
@@ -131,6 +133,10 @@ function lintReply(out, patientText, recent, opts) {
   const rupees = [...prose.matchAll(/₹\s?([\d,]{3,})|(?:rs\.?|inr)\s?([\d,]{3,})/gi)].map((m) => Number((m[1] || m[2]).replace(/,/g, ""))).filter((n) => n >= 100);
   const odd = [...new Set(rupees.filter((n) => !ALLOWED_RUPEES.has(n) && !htTotal(n) && !(o.allow && o.allow.has(n))))];
   if (odd.length) faults.push({ code: "price_quoted", note: `₹${odd.join(", ₹")} cheppav — treatment prices eppudu cheppakudadu; "consultation lo doctor exact plan istaru" ani cheppi slot adugu (allowed: academy seat ₹9,999; launch ₹49,999 / ₹99,999; regular ₹1,00,000 / ₹2,00,000; hair transplant package ₹59,999 + ₹20 per graft beyond 3,000, till 6 Jan)` });
+
+  // "Scar undadu" (two transplant chats, 4-5 Dec): FUE leaves tiny dots; only
+  // the long line scar of the strip method is absent (owner, 7 Dec).
+  if (NO_SCAR.test(prose)) faults.push({ code: "no_scar_claim", note: '"scar undadu / no scar" annav — FUE lo chinna chukkalu untayi. "pedda line scar undadu, chinna chukkalu matrame" ani cheppu' });
 
   if (MEDICINE.test(prose)) faults.push({ code: "medicine", note: "medicine peru / dose cheppav — receptionist medicines cheppadu; lifestyle tips matrame, medicines doctor consultation lo" });
 
