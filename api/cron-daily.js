@@ -82,8 +82,11 @@ module.exports = async (req, res) => {
   } catch (e) {
     console.error("cron-daily: build failed", e && e.message);
     if (!force) await guard.kvCommand(cfg, ["DEL", `dp:done:${daily.todayIst()}`]).catch(() => {});
+    // The 7:10 run (vercel.json, ?retry=1) tries once more on its own; the
+    // owner hears only when that one fails too, or when a person asked.
+    const retryComing = !force && q.retry !== "1";
     const to = guard.ownerPhones()[0];
-    if (to) await require("./_notify.js").teamSend(cfg, to, `❌ Daily poster generate avvaledu: ${(e && e.message) || "unknown"}. 'daily post now' tho malli try cheyandi.`);
+    if (to && !retryComing) await require("./_notify.js").teamSend(cfg, to, `❌ Daily poster generate avvaledu${q.retry === "1" ? " (rendu sarlu try chesam)" : ""}: ${(e && e.message) || "unknown"}. 'daily post now' tho malli try cheyandi.`);
     return res.status(500).json({ ok: false, error: (e && e.message) || "failed" });
   }
 

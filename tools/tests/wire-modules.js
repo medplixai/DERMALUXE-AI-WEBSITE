@@ -24,7 +24,7 @@ console.log("  (only failures listed)");
 console.log("\n3. crons in vercel.json point at files that exist");
 const vj = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
 for (const c of vj.crons) {
-  const f = c.path.replace("/api/", "") + ".js";
+  const f = c.path.split("?")[0].replace("/api/", "") + ".js";   // a query (?retry=1) is not part of the file name
   say(api.includes(f), `${c.schedule.padEnd(16)} ${c.path}`);
 }
 

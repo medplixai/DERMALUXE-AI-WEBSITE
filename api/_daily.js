@@ -824,8 +824,21 @@ async function renderPoster(html, height) {
   const browser = await puppeteer.launch(Object.assign({ defaultViewport: { width: 1080, height: h, deviceScaleFactor: 4 / 3 } }, launch));
   try {
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0", timeout: 25000 });
-    try { await page.evaluate(() => document.fonts.ready); } catch (e) {}
+    // Everything but the Google fonts is inside the page already. Until 7 Dec
+    // the render waited for the network to go quiet and gave up after 25 s —
+    // that morning the fonts were slow, the whole poster failed, and the day
+    // had none. Now the fonts get 15 seconds; after that the poster is drawn
+    // with what has arrived, which beats no poster.
+    await page.setContent(html, { waitUntil: "domcontentloaded", timeout: 20000 });
+    const fontsIn = await page.evaluate(() => Promise.race([
+      document.fonts.ready.then(() => true),
+      new Promise((z) => setTimeout(() => z(false), 15000)),
+    ])).catch(() => false);
+    if (!fontsIn) console.error("daily: fonts slow — poster drawn with what arrived");
+    await page.evaluate(() => Promise.race([
+      Promise.all(Array.from(document.images).map((i) => (i.complete ? 1 : new Promise((z) => { i.onload = i.onerror = z; })))),
+      new Promise((z) => setTimeout(z, 5000)),
+    ])).catch(() => {});
     try { await page.evaluate(() => window.__fit && window.__fit()); } catch (e) {}
     await new Promise((z) => setTimeout(z, 300));
     const buf = await page.screenshot({ type: "jpeg", quality: 90, clip: { x: 0, y: 0, width: 1080, height: h } });

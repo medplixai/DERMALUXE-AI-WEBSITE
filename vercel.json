@@ -128,6 +128,10 @@
       "schedule": "30 1 * * *"
     },
     {
+      "path": "/api/cron-daily?retry=1",
+      "schedule": "40 1 * * *"
+    },
+    {
       "path": "/api/cron-academy",
       "schedule": "0 2 * * *"
     },
