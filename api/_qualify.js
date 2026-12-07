@@ -43,7 +43,10 @@ const PLACES = [
   ["palakollu", "Palakollu", 80, ["palakollu", "palakol", "పాలకొల్లు"]],
   ["machilipatnam", "Machilipatnam", 85, ["machilipatnam", "bandar", "మచిలీపట్నం", "బందరు"]],
   ["rajahmundry", "Rajahmundry", 90, ["rajahmundry", "rajamandry", "rajamahendravaram", "రాజమండ్రి", "రాజమహేంద్రవరం"]],
-  ["narsapur", "Narsapur", 90, ["narsapur", "narasapuram", "నరసాపురం", "నర్సాపురం"]],
+  // Before Narsapur, which would otherwise claim it: "T Narsapuram" was told
+  // 90 km on 7 Dec. A village in Eluru district beyond Jangareddygudem.
+  ["t_narasapuram", "T. Narasapuram", 65, ["t narsapuram", "t narasapuram", "t.narsapuram", "t.narasapuram", "tnarsapuram", "tnarasapuram", "టి.నరసాపురం", "టి నరసాపురం", "టి.నర్సాపురం", "టి నర్సాపురం"]],
+  ["narsapur", "Narsapur", 90, ["narsapur", "narsapuram", "narasapuram", "నరసాపురం", "నర్సాపురం"]],
   ["tenali", "Tenali", 90, ["tenali", "తెనాలి"]],
   ["guntur", "Guntur", 95, ["guntur", "గుంటూరు"]],
   ["amalapuram", "Amalapuram", 120, ["amalapuram", "అమలాపురం"]],

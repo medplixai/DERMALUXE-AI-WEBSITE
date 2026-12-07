@@ -1839,6 +1839,9 @@ module.exports = async (req, res) => {
   }
   const fast = !imageId && !audioId && isSimpleTurn(text);
   const t0 = Date.now();
+  // Where a slow reply spends its time. On 7 Dec one ran past sixty seconds
+  // and died with nothing in the log to say which step was slow.
+  const slow = (step) => { const ms = Date.now() - t0; if (ms > 25000) console.log("wa: slow", step, ms + "ms"); };
   let out;
   let voiceScript = "";
   try {
@@ -1943,9 +1946,11 @@ module.exports = async (req, res) => {
         status: /last visit|came \d+ times/.test(known) ? "visited" : undefined });   // a patient who has been here is graded as one
       await qualify.react(cfg, digits, qrec, { name: (out.lead && out.lead.name) || profileName });
     } catch (e) { console.error("wa: qualify", e && e.message); }
+    slow("model");
     // The editor: a deterministic read of the reply before it goes out.
-    try { out = await lint.check(cfg, out, text, hist.slice(-3).map((t) => t.a), { profileName, channel: "wa", analysis: !!imageId, academy: !!acadLine, booked: /upcoming appointment/.test(apptLine) }); }
+    try { out = await lint.check(cfg, out, text, hist.slice(-3).map((t) => t.a), { profileName, channel: "wa", analysis: !!imageId, academy: !!acadLine, booked: /upcoming appointment/.test(apptLine), deadline: t0 + 30000 }); }
     catch (e) { console.error("wa: lint", e && e.message); }
+    slow("editor");
     // Once more just before it goes: the reply and the editor take seconds,
     // and on 26 Nov "Ok" and "I'll come today" eleven seconds apart got two
     // answers each saying the same thing.
@@ -2100,6 +2105,7 @@ module.exports = async (req, res) => {
       }
     } catch (e) { console.error("wa: urgent alert", e && e.message); }
   }
+  slow("before send");
   // The last look, right before it goes. The two checks above run before the
   // price block and the booking writes, which take a second or more, and on
   // 30 Nov "Back side velipothundhi", "Hair" and "Wednesday vasthanu" each

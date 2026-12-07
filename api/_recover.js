@@ -14,6 +14,11 @@ const facts = require("./_facts.js");
 const notify = require("./_notify.js");
 
 const HOLD = facts.FALLBACK_REPLY.slice(0, 60);
+// The line a Call tap sends by itself ("… hemasri ippudu call chestunnaru") —
+// not an answer to anything the patient asked.
+const HEADS_UP = /ippudu call chestunnaru/i;
+const ACK = /^\s*(ok+|okay|okey|k|sare|sari|thanks?|thank\s*you|tq|ty|👍|🙏|ok\s*(sir|andi|madam|mam))[\s.!🙏👍😊]*$/i;
+const GRACE_MS = 10 * 60000;
 const isHold = (t) => String(t || "").slice(0, 60) === HOLD;
 
 // `ctx` is the work three jobs would otherwise each do for themselves: the
@@ -37,8 +42,19 @@ async function findStranded(cfg, hoursBack, ctx) {
     const lastIn = msgs[li];
     // what we sent after their last message — by position, since a reply can share its millisecond
     const after = msgs.slice(li + 1).filter((m) => m.dir === "out");
-    // answered by anything that was not the holding line — the desk, or the agent once it recovered
-    if (!after.length || after.some((m) => !isHold(m.text))) continue;
+    // answered by anything that was not the holding line or the Call tap's
+    // automatic heads-up — the desk in words, or the agent once it recovered
+    if (after.some((m) => !isHold(m.text) && !HEADS_UP.test(String(m.text || "")))) continue;
+    // Nothing went back at all: the reply died on the way. On 7 Dec "what is
+    // the cost of a Hair Transplant?" ran past the 60-second limit and the
+    // patient heard nothing; only the desk's "calling you now" followed, and
+    // until then this job passed such chats by. A few minutes' grace, so a
+    // reply still being written is not answered twice, and a bare "ok" or
+    // "thanks" needs no answer.
+    if (!after.some((m) => isHold(m.text))) {
+      if (Date.now() - (Number(lastIn.ts) || 0) < GRACE_MS) continue;
+      if (!String(lastIn.text || "").trim() || ACK.test(String(lastIn.text))) continue;
+    }
     if (optSet ? optSet.has(t.phone) : await guard.setHas(cfg, "optout", t.phone)) continue;
     out.push({ phone: t.phone, name: t.name || "", lastIn, msgs, windowOpen: Date.now() - lastIn.ts < 24 * 3600000 - 120000 });
   }
@@ -80,7 +96,24 @@ async function run(cfg, max, until, ctx) {
       // "Happy Mobiles ekkuresi" — and it is the one road out of the agent
       // where a treatment price would not have been taken out.
       const checked = await require("./_lint.js").check(cfg, out, s.lastIn.text, clean.filter((m) => m.dir === "out").slice(-3).map((m) => m.text), { profileName: s.name, channel: "wa" }).catch(() => out);
-      const reply = String((checked && checked.reply) || "").trim();
+      let reply = String((checked && checked.reply) || "").trim();
+      // The same hard price block the live agent runs after its editor: this
+      // path skipped it, so a recovered transplant chat would have lost the
+      // package price the live one may say, and any other chat kept a price
+      // the live one would cut.
+      try {
+        const patientSaid = clean.filter((m) => m.dir === "in").slice(-8).map((m) => m.text || "").join(" ");
+        if (!/academy|course/i.test(patientSaid)) {
+          const lint = require("./_lint.js"), prices = require("./_prices.js");
+          const pol = await prices.load(cfg);
+          const allow = prices.allowSet(pol);
+          const ht = /transplant|graft|\bfue\b|\bdhi\b/i.test(reply + " " + s.lastIn.text) || require("./_goal.js").HT.test(patientSaid);
+          if (ht) for (const n of lint.htAllowed()) allow.add(n);
+          const fee = !ht && pol.mode !== "none" && pol.consult ? pol.consult : 0;
+          const cut = lint.stripTreatmentPrices(reply, { allow, fee, htAmounts: ht });
+          if (cut.removed.length) reply = String(cut.reply || "").trim();
+        }
+      } catch (e) { console.error("recover: price block", e && e.message); }
       if (!reply || isHold(reply)) { res.failed++; continue; }
       const ok = await notify.sendWa(s.phone, reply);
       if (!ok) { res.failed++; continue; }

@@ -371,6 +371,13 @@ async function check(cfg, out, patientText, recent, opts) {
       return out;
     }
   }
+  // Running late: the webhook has sixty seconds in all, and on 7 Dec a reply
+  // that was rewritten at 34 seconds never went out. Past the deadline the
+  // reply goes as written; the price block after this still runs.
+  if (o.deadline && Date.now() > o.deadline) {
+    console.log("reply lint:", faults.map((f) => f.code).join(","), "→ late, sent as written");
+    return out;
+  }
   const res = await rewrite(out, faults, patientText, o);
   try {
     const guard = require("./_guard.js");

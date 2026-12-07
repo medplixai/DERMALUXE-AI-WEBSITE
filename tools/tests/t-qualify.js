@@ -280,6 +280,12 @@ const cfg = { kind: "pg" };
   is([igRow && igRow.next.kind, igRow && igRow.waiting == null, /Instagram lo agent/.test(igRow && igRow.next.text)], ["ig", true, true], "an Instagram enquiry with no number says the agent there is asking, and carries no waiting clock");
   is([page2.academy.booked, page2.academy.left], [1, 9], "the Leads tile counts the student on the books, not a typed number (9 Nov)");
 
+  // "T Narsapuram" is a village in Eluru district, not the coastal Narsapur
+  // (7 Dec: the agent told a patient from there it was 90 km).
+  const QQ = require(require("path").join(process.env.DL_API || require("path").resolve("api"), "_qualify.js"));
+  is(QQ.placeIn("T Narsapuram nunchi"), { village: "T. Narasapuram", km: 65 }, "T Narsapuram is T. Narasapuram, not Narsapur");
+  is(QQ.placeOf("Narsapuram").label, "Narsapur", "plain Narsapuram is still the coastal town");
+
   console.log(fails ? `\n${fails} FAILURE(S)` : "\nqualification behaves");
   process.exit(fails ? 1 : 0);
 })();
