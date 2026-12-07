@@ -1204,7 +1204,7 @@
         <div class="segs" id="segs" role="tablist" aria-label="Lead groups">
           <button data-seg="call" class="on">🔥 Ippude call<i id="segN0"></i></button>
           <button data-seg="today">Ee roju<i id="segN1"></i></button>
-          <button data-seg="wait">⏳ Waiting<i id="segN4"></i></button>
+          <button data-seg="wait">⏳ Contact avvanivi<i id="segN4"></i></button>
           <button data-seg="ig">📩 Insta / FB<i id="segN8"></i></button>
           <button data-seg="open">Book kaanivi<i id="segN2"></i></button>
           <button data-seg="booked">✅ Book ayinavi<i id="segN5"></i></button>
@@ -7550,7 +7550,7 @@
       if (el.dataset.act === "dash-go") {
         var gt = document.querySelector('.tab[data-t="' + el.dataset.tab + '"]'); if (gt) gt.click();
         if (el.dataset.tab === "inbox" && el.dataset.key === "read") { ib.filter = "read"; renderIbList(); }
-        if (el.dataset.tab === "leads") { var cs = document.querySelector('#segs button[data-seg="call"]'); if (cs) cs.click(); }
+        if (el.dataset.tab === "leads") { var cs = document.querySelector('#segs button[data-seg="' + (el.dataset.key === "waiting" ? "wait" : "call") + '"]'); if (cs) cs.click(); }   // untouched leads open their own list (7 Dec)
         return;
       }
       if (el.dataset.act === "lead-slot-ok") {

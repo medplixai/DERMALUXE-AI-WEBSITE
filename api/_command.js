@@ -172,9 +172,15 @@ async function build(cfg, nowMs) {
   add("confirm", toConfirm.length, "AI ichina slots ki confirm call", `Confirm chesinavi ${confirmEffect.confirmed ? pct(confirmEffect.confirmedCame, confirmEffect.confirmed) + "%" : "anni"} vacharu, cheyyanivi ${confirmEffect.unconfirmed ? pct(confirmEffect.unconfirmedCame, confirmEffect.unconfirmed) + "%" : "—"} matrame`, "leads", 10,
     toConfirm.map((a) => `${nm(a)} · ${when(a.at)}`));
 
-  const waiting = ppl.filter((l) => l.phone && l.status === "new" && !realNotes(l).length && !l.optedOut && now - l.ts > H && now - l.ts < DAY && !slotPh.has(d10(l.phone)));
-  add("waiting", waiting.length, "1 ganta paiga evaru touch cheyyani leads", "Mundu call chesina lead lo booking chala ekkuva", "leads", 8,
-    waiting.sort((a, b) => a.ts - b.ts).map((l) => `${nm(l)} · ${Math.round((now - l.ts) / H)} gantalu`));
+  // Leads nobody on the staff has called or written a note on. Until 7 Dec
+  // this counted only the last 24 hours, so a lead left alone for a day fell
+  // off the dashboard as if it had been dealt with: 30 Nov – 6 Dec, 38 leads
+  // with a number were never touched (owner, 7 Dec: "staff contact avvani
+  // leads kuda app lo chupinchali"). Now a week, oldest first.
+  const age = (ms) => (ms >= DAY ? `${Math.floor(ms / DAY)} rojulu` : `${Math.max(1, Math.round(ms / H))} gantalu`);
+  const waiting = ppl.filter((l) => l.phone && l.status === "new" && !realNotes(l).length && !l.optedOut && now - l.ts > H && now - l.ts < 7 * DAY && !slotPh.has(d10(l.phone)) && !/^academy/i.test(String(l.concern || "")));
+  add("waiting", waiting.length, "Staff contact cheyyani leads (gata 7 rojulu)", "Evaru call cheyyaledu, note raayaledu — mundu call chesina lead lo booking chala ekkuva", "leads", 8,
+    waiting.sort((a, b) => a.ts - b.ts).map((l) => `${nm(l)} · ${age(now - l.ts)}`));
 
   const unmarked = open.filter((a) => a.at < now - H && (!a.status || a.status === "booked")).sort((a, b) => a.at - b.at);
   add("unmarked", unmarked.length, "Time ayipoyina appointments — vacharo ledo mark cheyyali", "Mark cheyyakapothe ye ad nunchi patients vastunnaro lekka tappu", "leads", 4,
