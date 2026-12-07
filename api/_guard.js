@@ -86,11 +86,24 @@ async function pgCall(cfg, fn, body) {
   return r.json();
 }
 
+// The store's SET is a delete and then an insert. Two SETs of the same key at
+// the same moment — two phones opening Reviews, two crons marking a day — and
+// the second insert meets the first's row: "duplicate key" (23505, a 409 from
+// the database; seen on gplace:writeurl from 4 Nov to 7 Dec 2026). For SET NX
+// that simply means the key is there, which is NX's "no". For a plain SET the
+// write is tried once more, and it goes through.
+const DUP_KEY = /\b23505\b|duplicate key value/;
 async function kvCommand(cfg, cmd) {
   if (cfg && cfg.kind === "pg") {
     try {
       return { result: await pgCall(cfg, "dl_kv", { cmd }) };
     } catch (e) {
+      const msg = String((e && e.message) || e);
+      const op = String((cmd && cmd[0]) || "").toUpperCase();
+      if (op === "SET" && DUP_KEY.test(msg)) {
+        if (cmd.slice(3).some((a) => String(a).toUpperCase() === "NX")) return { result: null };
+        try { return { result: await pgCall(cfg, "dl_kv", { cmd }) }; } catch (e2) { e = e2; }
+      }
       console.error("kv:", cmd && cmd[0], e && e.message);
       return { error: String((e && e.message) || e) };
     }
