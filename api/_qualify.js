@@ -58,6 +58,14 @@ const PLACES = [
   ["nellore", "Nellore", 320, ["nellore", "నెల్లూరు"]],
   ["tirupati", "Tirupati", 430, ["tirupati", "tirupathi", "తిరుపతి"]],
   ["chennai", "Chennai", 480, ["chennai", "madras", "చెన్నై"]],
+  ["warangal", "Warangal", 250, ["warangal", "వరంగల్"]],
+  ["nandyal", "Nandyal", 330, ["nandyal", "nandyala", "నంద్యాల"]],
+  ["kurnool", "Kurnool", 370, ["kurnool", "కర్నూలు"]],
+  ["vizianagaram", "Vizianagaram", 370, ["vizianagaram", "vijayanagaram", "విజయనగరం"]],
+  ["kadapa", "Kadapa", 400, ["kadapa", "cuddapah", "కడప"]],
+  ["srikakulam", "Srikakulam", 420, ["srikakulam", "శ్రీకాకుళం"]],
+  ["anantapur", "Anantapur", 470, ["anantapur", "anantapuram", "అనంతపురం"]],
+  ["chittoor", "Chittoor", 480, ["chittoor", "chittur", "చిత్తూరు"]],
   ["bengaluru", "Bengaluru", 700, ["bangalore", "bengaluru", "బెంగళూరు"]],
 ].map(([key, en, km, aliases]) => ({ key, en, km, aliases }));
 

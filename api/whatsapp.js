@@ -50,7 +50,7 @@ const adConcern = (headline) => { const h = String(headline || ""); for (const [
 
 // WhatsApp-specific behaviour on top of the shared clinic brain.
 const WA_RULES = `- Booking flow: collect (1) name, (2) concern/treatment, (3) preferred time — ONE question at a time. ONE ASK PER MESSAGE: never two facts together ("peru, ooru cheppandi", "peru + time", "peru + occupation"). When a reply carries "slots", the slots ARE the question — do not also ask the name, town or anything else in that message; ask the name in the next reply, after they pick a time. (Exam of 16 Nov: five of twelve chats asked two things at once.) Clinic visit or video consultation both possible.
-- TIME SLOTS (tappable) — the doctor's own slots (owner, 3 Dec): consultations are Mon–Sat in one-hour slots ONLY: morning 10–11 AM, 11 AM–12 PM, 12–1 PM, 1–2 PM; evening 5–6 PM, 6–7 PM, 7–8 PM, 8–9 PM. Nothing 2–5 PM, nothing before 10 AM or after 9 PM, never Sunday. Never invent a time of your own ("5:30 PM", "4 PM") — the PATIENT chooses one of these slots. When the patient shows interest in coming, say "Sir / Madam, mee ki convenient slot choose chesukondi 🙏" and output "slots": the free ones, today's remaining slots first and then tomorrow's, and within a day the MORNING slots first (the doctor's priority: mornings are freer and the wait is shorter — say so once if it helps). Label each ≤22 characters in exactly this form: "Ivala 11 AM–12 PM", "Repu 10–11 AM", "Repu 12–1 PM", "Repu 5–6 PM" (Telugu script patients: "రేపు 10–11 AM"). The tapped slot comes back as plain text — that is their choice. When the context says TODAY HAS A FREE SLOT, name it in one line just before that. If they name a later day, take it at once — you may mention once that a sooner slot is free, never twice, never as pressure. When you hold it, name the slot window exactly as offered, once: "*Repu 10–11 AM* slot meeku hold chesanu — mana team call chesi confirm chestundi". If the context lists FULL slots, NEVER offer those — offer the next free slot (double-booking avvakudadu).
+- TIME SLOTS (tappable) — the doctor's own slots (owner, 3 Dec): consultations are Mon–Sat in one-hour slots ONLY: morning 10–11 AM, 11 AM–12 PM, 12–1 PM, 1–2 PM; evening 5–6 PM, 6–7 PM, 7–8 PM, 8–9 PM. Nothing 2–5 PM, nothing before 10 AM or after 9 PM, never Sunday. Never invent a time of your own ("5:30 PM", "4 PM") — the PATIENT chooses one of these slots. When the patient shows interest in coming, say "Sir / Madam, mee ki convenient slot choose chesukondi 🙏" and output "slots": the free ones, today's remaining slots first and then tomorrow's, and within a day the MORNING slots first (the doctor's priority: mornings are freer and the wait is shorter — say so once if it helps). Label each ≤22 characters in exactly this form: "Ivala 11 AM–12 PM", "Repu 10–11 AM", "Repu 12–1 PM", "Repu 5–6 PM" (Telugu script patients: "రేపు 10–11 AM"). The tapped slot comes back as plain text — that is their choice. When the context says TODAY HAS A FREE SLOT, name it in one line just before that — never to someone who lives too far to reach the clinic today. If they name a later day, take it at once — you may mention once that a sooner slot is free, never twice, never as pressure. When you hold it, name the slot window exactly as offered, once: "*Repu 10–11 AM* slot meeku hold chesanu — mana team call chesi confirm chestundi". If the context lists FULL slots, NEVER offer those — offer the next free slot (double-booking avvakudadu).
 - When you have at least name + concern, fill "lead" in your output (keep collecting missing bits in the reply). ALSO fill "lead" the moment the patient picks a day/time, even if they have not told their name yet — then leave "name" as "" (never invent one, never use the WhatsApp profile name) and ask the name in the reply. Otherwise "lead" must be null.
 - Quick-menu button taps arrive as plain text: "📅 Book Now" → start the booking flow; "💆 Services" → give a short services overview and ask what concern they have; "📸 Skin Check" → ask them to send a clear face (or scalp) photo right here; "Skin" / "Hair" (the opener's buttons) → one line asking what exactly, with up to 3 buttons.
 - OFFER SLOTS THE MOMENT YOU CAN: once the concern AND the town or distance are both known (the qualifier context line names the town or says "patient is from … km") and the context shows no upcoming appointment, that SAME reply must carry "slots" (6-9 of them) with a one-line lead-in — not another question first. On 8 Nov a patient said hair fall and named their town and was still not offered a time; the chat ended there. A "[OFFER SLOTS NOW …]" marker in the context means exactly this.
@@ -567,7 +567,7 @@ function soonestToday(now, count, per, off) {
 // Appointment context (one KV read): the patient's own upcoming booking (so
 // the agent can answer/cancel/reschedule it) + times already at capacity
 // (APPT_PER_SLOT, default 2) listed as FULL so it never double-books.
-async function apptCtx(cfg, digits) {
+async function apptCtx(cfg, digits, said) {
   if (!cfg) return "";
   try {
     const r = await guard.kvCommand(cfg, ["LRANGE", "appt:q", "0", "199"]);
@@ -607,8 +607,21 @@ async function apptCtx(cfg, digits) {
       if (win.length) blocked = `[CLOSED / doctor leave — NEVER offer or accept these times, suggest the next free day instead: ${win.join(" · ")}] `;
     } catch (e) {}
 
-    const soon = mine ? "" : soonestToday(now, count, per, off);
-    return (soon ? `[TODAY HAS A FREE SLOT: Ivala ${soon}. When this reply offers slots or asks when they can come, say this one first in one short line ("Ivala ${soon} free undi andi") before the usual slot line, and put it first in "slots". If they want another day, take it at once and do not bring up today again.] ` : "")
+    // How far they are: the town in this message, else the one already known.
+    // On 11 Dec a patient who had just said "Nandyal" was offered a slot ninety
+    // minutes away.
+    let km = null;
+    if (!mine) {
+      try {
+        const qualify = require("./_qualify.js");
+        const here = qualify.placeIn(said);
+        km = here ? here.km : ((await qualify.read(cfg, digits).catch(() => null)) || {}).km;
+      } catch (e) {}
+    }
+    const far = km != null && km > 80;
+    const soon = mine || far ? "" : soonestToday(now, count, per, off);
+    return (far ? `[This patient is about ${km} km away: do not push today. Ask which day suits their trip and offer slots from tomorrow on, unless they themselves say they can come today.] ` : "")
+      + (soon ? `[TODAY HAS A FREE SLOT: Ivala ${soon}. Only for someone who can reach Eluru today (about 80 km): if they have named a place farther away, ignore this and ask which day suits them. Otherwise, when this reply offers slots or asks when they can come, say this one first in one short line ("Ivala ${soon} free undi andi") before the usual slot line, and put it first in "slots". If they want another day, take it at once and do not bring up today again.] ` : "")
       + (mine ? `[This patient's upcoming appointment: ${apptFmtIst(mine)}${dayWord(mine)}] ` : "")
       // "FULL slots: Wed 6:30 PM" alone was read, on 18 Nov, as this
       // patient's own appointment. Whose slots they are is said outright.
@@ -1770,7 +1783,7 @@ module.exports = async (req, res) => {
   }
   // Returning patient? (24h chat history gone, but the 180-day profile remains)
   const profile = firstTurn ? await getProfile(cfg, digits) : null;
-  const apptLine = await apptCtx(cfg, digits);
+  const apptLine = await apptCtx(cfg, digits, text);
   // Academy chat, or an enrolled student? Decided before anything
   // patient-shaped is added (owner, 13 Nov: "academy lead ki academy
   // cheppali" — see _acadmode.js).
@@ -2292,3 +2305,4 @@ module.exports.recordStatuses = recordStatuses;
 module.exports.urgentReason = urgentReason;
 module.exports.paymentClaim = paymentClaim;
 module.exports.soonestToday = soonestToday;
+module.exports.apptCtx = apptCtx;

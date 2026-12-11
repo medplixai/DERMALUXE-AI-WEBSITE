@@ -22,6 +22,11 @@ const T = (s) => Date.parse(s + ":00+05:30");           // Eluru time
   is(S(T("2026-12-11T20:30"), {}, 4, []), "", "late evening: none left");
   is(S(T("2026-12-13T09:00"), {}, 4, []), "", "Sunday: none");
 
+  console.log("\n  — not for someone too far to come today —");
+  const near = await wa.apptCtx(cfg, "9876500091", "Denduluru"), far = await wa.apptCtx(cfg, "9876500092", "Nandyal");
+  is([/about \d+ km away/.test(far), /TODAY HAS A FREE SLOT/.test(far)], [true, false], "Nandyal: ask which day, today is not offered");
+  is(/km away/.test(near), false, "Denduluru is not told it is far");
+
   console.log("\n  — the late-morning note —");
   const now = T("2026-12-11T10:45");
   const appt = (k, o) => h.run(["LPUSH", k, JSON.stringify(o)]);
