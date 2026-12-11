@@ -4,13 +4,13 @@
 // Public on purpose: it carries a version number and a download link, nothing
 // else, and the app has to reach it before anyone has logged in.
 const LATEST = {
-  version: "1.89.0",
-  versionCode: 102,
+  version: "1.90.0",
+  versionCode: 103,
   // Below this, the app is too old to trust — it nags until they update.
   minVersionCode: 6,
   url: "https://www.dermaluxe.ai/assets/app/DermaLuxe-Staff.apk",
   page: "https://www.dermaluxe.ai/staff-app.html",
-  notes: "Kotha: 📷 Patient pampina photo Chats lo \"Photo chudu\" nokki chudochu. Meeru book chesaka AI paata slot automatic ga theesesthundi — aa patient malli call list lo raaru. (1.88: ⏳ Contact avvanivi list. 1.87: 🌱 HT leads gurtu.)",
+  notes: "Kotha: 🌙 Rathri vachina leads madhyahnam 1 varaku \"Ippude call\" lo paina untayi — modata vaallaki call cheyyandi. (1.89: 📷 patient photo Chats lo chudochu.)",
 };
 
 module.exports = async (req, res) => {
