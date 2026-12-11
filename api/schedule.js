@@ -471,7 +471,9 @@ async function createAppt(cfg, me, b) {
   const fam = gone.find((a) => a.pax);                            // amma + koothuru on the agent's slot stay two
   if (fam) { next.pax = fam.pax; next.with = fam.with; }
   await guard.kvCommand(cfg, ["LPUSH", Q, JSON.stringify(next)]);
-  await tellPatient(ph, `📅 ${next.name}, mee appointment book ayindi — ${istTime(at)}, ${new Date(at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" })}.\nDermaLuxe by Medicare, Eluru.`, next.name);
+  // A visit logged after it happened (a walk-in) needs no "booked" note — on
+  // 11 Dec one went out at 5:12 PM saying "5:30 am".
+  if (at > Date.now()) await tellPatient(ph, `📅 ${next.name}, mee appointment book ayindi — ${istTime(at)}, ${new Date(at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" })}.\nDermaLuxe by Medicare, Eluru.`, next.name);
   return { code: 200, body: { ok: true, appt: shape(next) } };
 }
 

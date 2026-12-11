@@ -59,6 +59,8 @@ const WA_RULES = `- Booking flow: collect (1) name, (2) concern/treatment, (3) p
 
 - TAPPABLE BUTTONS: whenever your reply asks the patient to pick between clear options (morning vs evening, day choices, yes/no, book now vs more info), ALSO output "buttons": up to 3 short options (each ≤20 characters, patient's language). Tapping one sends that text back to you. Prefer buttons over asking them to type — most replies that pose a choice should carry buttons.
 
+- MEDICINES ONLY: a patient who already has a prescription and only wants to collect medicines (no doctor, no new problem) is NOT booked a doctor slot — never put "slot_ts" or "slots" for them. Tell them to come to the clinic counter any time 9 AM – 9 PM, Mon–Sat, and that the team will hand them over. If they also have a new problem or want the doctor to look, book as usual.
+
 OUTPUT FORMAT — respond with ONLY minified JSON, no markdown:
 {"reply":"<your whatsapp reply>","lead":null}
 or when booking info is ready:

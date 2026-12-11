@@ -63,6 +63,11 @@ const say = (from, text) => new Promise((resolve) => {
   await say("9876507002", "Naaku msg vachindi, adi nijamena?");
   is(/OUR CLINIC ALREADY SENT THIS PATIENT/.test(asked), true, "and the agent is told what was sent");
 
+  console.log("\n  — a visit logged after it happened —");
+  await schedule.createAppt(cfg, { name: "hemasri" }, { ph: "9876507010", name: "Walkin", at: Date.now() - 3 * 3600000, mins: 30, force: true });
+  is((await inbox.thread(cfg, "9876507010")).msgs.length, 0, "no \"booked\" note for a time that has passed");
+  is(/MEDICINES ONLY/.test(require("fs").readFileSync(path.join(API, "whatsapp.js"), "utf8")), true, "the agent is told medicine pick-up needs no doctor slot");
+
   console.log("\n  — an abusive chat —");
   const ts = Date.now() - 1000;
   h.run(["LPUSH", "dl_leads", JSON.stringify({ ts, phone: "9876507003", name: "X", concern: "Consultation" })]);
