@@ -403,6 +403,34 @@ async function tellPatient(ph, text, name) {
   } catch (e) { console.error("schedule: notify", e && e.message); }
 }
 
+// The agent holds a slot; the desk then rings and books a time of its own.
+// Until 11 Dec both stayed: the agent's slot went on reading "unconfirmed", so
+// the patient came back on "Ippude call" the same hour (desk PDF, point 1),
+// got reminders for two times, and the one they did not keep was counted a
+// no-show — 15 people in a fortnight. The agent's slot is filed as cancelled,
+// quietly: the patient hears only about the new one. `near` limits it to slots
+// within a week of the desk's, so a review weeks away is left alone.
+async function retireAiSlots(cfg, phone, why, by, near) {
+  const ph = digits10(phone);
+  const gone = [];
+  if (ph.length !== 10) return gone;
+  const today0 = Date.parse(istDay(Date.now()) + "T00:00:00+05:30");
+  for (const { raw, a } of await readQ(cfg)) {
+    if (digits10(a.ph) !== ph || a.by !== "AI agent") continue;
+    if (a.status && a.status !== "booked") continue;
+    if (Number(a.at) < today0) continue;                          // an earlier day's slot is history: came or did not
+    if (near && Math.abs(Number(a.at) - near) > 7 * 86400000) continue;
+    await guard.kvCommand(cfg, ["LREM", Q, "1", raw]).catch(() => {});
+    await guard.kvCommand(cfg, ["LPUSH", DONE, JSON.stringify(Object.assign({}, a, { status: "cancelled", replaced: why, replacedBy: by || "", replacedAt: Date.now() }))]).catch(() => {});
+    gone.push(a);
+  }
+  if (gone.length) {
+    await guard.kvCommand(cfg, ["LTRIM", DONE, "0", "499"]).catch(() => {});
+    try { await require("./_memory.js").forget(cfg, ph); } catch (e) {}
+  }
+  return gone;
+}
+
 // Booking, in one place: the AI Office approves through here too, so a
 // booking made from a suggestion gets the same clash check and sends the
 // same message to the patient as one typed in by hand.
@@ -421,7 +449,10 @@ async function createAppt(cfg, me, b) {
     note: clean(b.note, 200), by: me.name, ts: Date.now(),
     branch: require("./_branch.js").pick(b.branch, me),
   };
-  const rows = await readQ(cfg);
+  // The agent's own slot for this patient is about to be replaced, so it is
+  // not a clash with itself.
+  const replaces = (a) => digits10(a.ph) === ph && a.by === "AI agent" && (!a.status || a.status === "booked") && Math.abs(Number(a.at) - at) <= 7 * 86400000;
+  const rows = (await readQ(cfg)).filter((r) => !replaces(r.a));
   const cl = clash(rows, next, null);
   if (cl && !b.force) {
     return { code: 409, body: {
@@ -433,6 +464,9 @@ async function createAppt(cfg, me, b) {
       clash: cl,
     } };
   }
+  const gone = await retireAiSlots(cfg, ph, "desk booked", me.name, at);
+  const fam = gone.find((a) => a.pax);                            // amma + koothuru on the agent's slot stay two
+  if (fam) { next.pax = fam.pax; next.with = fam.with; }
   await guard.kvCommand(cfg, ["LPUSH", Q, JSON.stringify(next)]);
   await tellPatient(ph, `📅 ${next.name}, mee appointment book ayindi — ${istTime(at)}, ${new Date(at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" })}.\nDermaLuxe by Medicare, Eluru.`, next.name);
   return { code: 200, body: { ok: true, appt: shape(next) } };
@@ -706,4 +740,5 @@ module.exports = async (req, res) => {
 };
 
 module.exports.createAppt = createAppt;
+module.exports.retireAiSlots = retireAiSlots;
 module.exports.nextFree = nextFree;

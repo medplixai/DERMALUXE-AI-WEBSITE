@@ -138,6 +138,18 @@ function urgentReason(patientText, reply) {
   return "";
 }
 
+// A patient saying they have paid. On 7 Dec "Paid" and a screenshot were
+// answered "team verify chestundi" and nobody on the team was told. The words
+// are the patient's own, or the agent's reply naming a payment screenshot;
+// "can I pay tomorrow?" and "fee entha?" are questions, not claims.
+const PAID_SAID = /(?<!not |un)\bpaid\b|payment\s*(done|completed|chesanu|chesesanu|chesa\b|chesam|ayindi|ayipoyindi)|\b(pay|phone\s*pe|gpay|google\s*pay)\s*(chesanu|chesesanu|chesa\b|chesam)|(amount|money|dabbulu|advance)\s*(pampanu|pampinchanu|pampa\b|vesanu|vesa\b|kottanu)|పే చేశాను|పేమెంట్ చేశాను|డబ్బు(లు)? పంపాను/i;
+const PAID_SEEN = /payment\s*(screenshot|receipt)|పేమెంట్ స్క్రీన్/i;
+function paymentClaim(patientText, reply) {
+  const t = String(patientText || "");
+  if (PAID_SAID.test(t) && !/\?|\bpaid\s*(aa|na|ha|kada)\b|\b(not|ledu|leda)\b/i.test(t)) return true;
+  return PAID_SEEN.test(String(reply || "")) && /\[📷|screenshot|paid|pay/i.test(t);
+}
+
 async function getHistory(cfg, key) {
   try {
     const r = await guard.kvCommand(cfg, ["GET", key]);
@@ -1444,7 +1456,17 @@ module.exports = async (req, res) => {
   let loggedAt = 0;   // when this message went into the inbox — see the merge below
   if (patientChat()) {
     const shown = text || (imageId ? "[📷 photo]" : audioId ? "[🎤 voice note]" : videoId ? "[🎬 video]" : docId ? `[📄 ${docName || "document"}]` : "");
-    loggedAt = await inbox.log(cfg, digits, { dir: "in", text: (imageId || videoId || docId) && text ? `[${imageId ? "📷" : videoId ? "🎬" : "📄"}] ${text}` : shown, name: profileName }).catch(() => {});
+    loggedAt = await inbox.log(cfg, digits, { dir: "in", text: (imageId || videoId || docId) && text ? `[${imageId ? "📷" : videoId ? "🎬" : "📄"}] ${text}` : shown, photo: !!imageId, name: profileName }).catch(() => {});
+  }
+  // The picture is kept for the desk here, before anything can return early —
+  // a chat a person has taken over, a second photo of a burst.
+  let imageP = null;
+  const getImage = () => imageP || (imageP = fetchMedia(imageId));
+  if (imageId && loggedAt) {
+    try {
+      const m = await getImage();
+      if (m && !m.tooBig) await require("./_chatphoto.js").keep(cfg, digits, loggedAt, m);
+    } catch (e) { console.error("wa: keep photo", e && e.message); }
   }
 
   // Owner/admin commands (owner allowlist = ADMIN_PHONES ∪ STAFF_OWNERS;
@@ -1852,7 +1874,7 @@ module.exports = async (req, res) => {
       if (!imgL.allowed || !gCap.allowed) {
         return respond("Photo analysis limit ayipoindi 🙏 — www.dermaluxe.ai lo FREE full AI analysis try cheyandi, leda mee concern text chesi pampandi.\n· ఫోటో విశ్లేషణ పరిమితి అయిపోయింది — వెబ్‌సైట్‌లో ఉచిత పూర్తి విశ్లేషణ చేయవచ్చు.");
       }
-      const media = await fetchMedia(imageId);
+      const media = await getImage();
       if (media && media.tooBig) return respond("Photo chala pedda undi 🙏 — normal quality photo malli pampandi.\n· ఫోటో చాలా పెద్దగా ఉంది — మామూలు క్వాలిటీలో పంపండి.");
       if (!media) return respond("Photo download avvaledu 🙏 — konchem sepu agi malli pampandi, leda text type cheyandi.\n· ఫోటో డౌన్‌లోడ్ కాలేదు — మళ్ళీ ప్రయత్నించండి.");
       // Words sent with the photo (see photoWords): give them a moment to land.
@@ -2105,6 +2127,18 @@ module.exports = async (req, res) => {
       }
     } catch (e) { console.error("wa: urgent alert", e && e.message); }
   }
+  if (cfg && isMeta && paymentClaim(text, out.reply)) {
+    try {
+      const nx = await guard.kvCommand(cfg, ["SET", `ntf:paid:${digits}`, "1", "NX", "EX", "21600"]).catch(() => ({}));
+      if (nx && nx.result) {
+        const who = (out.lead && out.lead.name) || profileName || "Patient";
+        const body = `💰 *Payment chesamu antunnaru*\n\n👤 ${who} (${digits})\n💬 "${String(text || "").slice(0, 160)}"\n\nBank / UPI lo vachindo ledo chusi confirm cheyandi. Photo pampi unte app lo Chats → ee number lo chudochu. Dabbu vachinatlu system verify cheyyaledu.`;
+        let reached = 0;
+        for (const to of guard.ownerPhones()) { if (await notify.teamSend(cfg, to, body, { urgent: true }).catch(() => false)) reached++; }
+        console.log("wa: payment claim alert", digits.slice(-4), reached);
+      }
+    } catch (e) { console.error("wa: payment alert", e && e.message); }
+  }
   slow("before send");
   // The last look, right before it goes. The two checks above run before the
   // price block and the booking writes, which take a second or more, and on
@@ -2209,3 +2243,4 @@ module.exports.recordRating = recordRating;
 module.exports.nowIstCtx = nowIstCtx;
 module.exports.recordStatuses = recordStatuses;
 module.exports.urgentReason = urgentReason;
+module.exports.paymentClaim = paymentClaim;

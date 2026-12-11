@@ -505,7 +505,13 @@ http.createServer((req, res) => {
       today: { people: 23, newChats: 9, msgsIn: 141, ai: 128, staff: 6, booked: 3 },
       threads: ibRows().map((t, i) => Object.assign(t, i % 3 === 0 ? { toRead: true } : { readBy: { by: "hemasri", ts: Date.now() - 40 * 60000 } }, i % 2 === 0 ? { sum: "Hair fall 1 yr · Pedavegi · Sat 7 PM slot hold, confirm call kavali" } : {})) });
     if (a === "summary") return send(200, { ok: true, sum: { upTo: Date.now(), ts: Date.now(), line: "Hair fall 1 yr · Pedavegi · Sat 7 PM slot hold", points: ["👤 Patient: 1 year nunchi hair fall, Pedavegi nunchi, PRP price adigaru", "🤖 Agent: 3 tips ichindi, PRP gurinchi simple ga cheppindi, Sat 7 PM slot hold chesindi", "📍 Ippudu: slot hold, confirm call inka avvaledu", "👉 Desk: ivala call chesi Sat 7 PM confirm cheyyandi, consultation ₹300 cheppandi"], flags: ["patient asked price"] } });
+    if (a === "photo") {
+      const png = require("fs").readFileSync(require("path").join(__dirname, "..", "assets", "app", "icon-192.png"));
+      res.writeHead(200, { "Content-Type": "image/png" }); return res.end(png);
+    }
     if (a === "thread") {
+      const t0 = mockIb.find((x) => x.phone === u.searchParams.get("phone"));
+      if (t0 && !t0.msgs.some((m) => m.photo)) t0.msgs.push({ dir: "in", text: "[📷 photo]", photo: 1, ts: Date.now() - 60000 });
       const t = mockIb.find((x) => x.phone === u.searchParams.get("phone"));
       if (!t) return send(404, { error: "Ee number tho chat ledu" });
       t.unread = 0;

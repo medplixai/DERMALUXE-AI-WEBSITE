@@ -719,6 +719,7 @@ module.exports = async (req, res) => {
   // the Instagram comments on 2 Dec it took their minute, and the 11 AM and
   // noon runs skipped the comment replies. A summary can wait an hour; a
   // comment under an ad cannot. Staff opening a chat writes its own anyway.
+  try { if (room("chatphotos")) await require("./_chatphoto.js").sweep(cfg); } catch (e) { console.error("cron: chat photos", e && e.message); }
   let summed = 0;
   try { if (deskHours && room("chatsum", 50000)) summed = (await require("./_chatsum.js").sweep(cfg, { max: 5, until: UNTIL - 25000 })).made; } catch (e) { console.error("cron: chat summaries", e && e.message); }
 

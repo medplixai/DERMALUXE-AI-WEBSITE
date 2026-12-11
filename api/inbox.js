@@ -160,6 +160,18 @@ module.exports = async (req, res) => {
     return json(res, 200, { ok: true, threads: rows.map((t) => Object.assign(t, { open: inbox.windowOpen(t) })), unread, needs: counts.need, counts, today, canReply, review, exam });
   }
 
+  // A photo the patient sent, for those who can read the chat.
+  if (a === "photo") {
+    const ph = ten(q.phone);
+    if (ph.length !== 10) return json(res, 400, { error: "Number sarigga ledu" });
+    let got = null;
+    try { got = await require("./_chatphoto.js").read(cfg, ph, q.ts); } catch (e) { console.error("inbox: photo", e && e.message); }
+    if (!got) return json(res, 404, { error: "Photo ledu — 90 rojulu daatindi, leda save avvaledu" });
+    res.setHeader("Content-Type", got.type);
+    res.setHeader("Cache-Control", "no-store, private");
+    return res.status(200).send(got.buf);
+  }
+
   if (a === "thread") {
     const ph = ten(q.phone || b.phone);
     if (ph.length !== 10) return json(res, 400, { error: "Number sarigga ledu" });

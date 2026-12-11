@@ -32,6 +32,7 @@ async function log(cfg, phone, m) {
   const rec = { dir: m.dir === "in" ? "in" : "out", text, ts: now };
   if (rec.dir === "out") rec.by = String(m.by || "ai").slice(0, 40);
   if (m.via) rec.via = String(m.via).slice(0, 20);
+  if (m.photo) rec.photo = 1;                    // a picture is kept for this line (_chatphoto.js)
   await guard.kvCommand(cfg, ["LPUSH", `ib:m:${ph}`, JSON.stringify(rec)]);
   await guard.kvCommand(cfg, ["LTRIM", `ib:m:${ph}`, "0", "199"]).catch(() => {});
   await guard.kvCommand(cfg, ["EXPIRE", `ib:m:${ph}`, String(KEEP)]).catch(() => {});

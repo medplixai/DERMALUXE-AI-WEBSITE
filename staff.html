@@ -840,6 +840,8 @@
     /* Bigger, as the desk asked (PDF 30 Nov, point 9): the text was .9rem in
        bubbles 82% wide, hard to read at the counter. */
     .ib-b{max-width:88%;padding:10px 13px;border-radius:14px;font-size:1.02rem;line-height:1.55;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+    .ib-pic{display:block;max-width:100%;max-height:60vh;border-radius:10px;margin-top:6px}
+    .ib-picbtn{display:block;margin-top:6px}
     .ib-b small{display:block;margin-top:4px;font-size:.78rem;color:var(--muted2)}
     .ib-when{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
     .ib-when .seg button{padding:6px 10px}
@@ -4330,11 +4332,29 @@
         // agent writing to a patient hours later and cannot tell what it was.
         var VIA = { template: "template", reengage: "malli palakarinchindi", resumed: "AI venakki teesukundi", recovered: "aagipoina reply", advance: "advance vachindi", draft: "draft" };
         var w = m.dir === "in" ? "" : (m.by === "ai" ? "🤖 AI" : "👤 " + m.by) + (VIA[m.via] ? " · " + VIA[m.via] : "") + " · ";
-        return sep + '<div class="ib-b ' + cls + '">' + esc(m.text) + "<small>" + esc(w) + esc(new Date(m.ts).toLocaleDateString("en-IN", { day: "numeric", month: "short" })) + ", " + new Date(m.ts).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) + "</small></div>";
+        // A photo the patient sent: one tap to see it (11 Dec).
+        var pic = m.photo ? ibPicHtml(m.ts) : "";
+        return sep + '<div class="ib-b ' + cls + '">' + esc(m.text) + pic + "<small>" + esc(w) + esc(new Date(m.ts).toLocaleDateString("en-IN", { day: "numeric", month: "short" })) + ", " + new Date(m.ts).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) + "</small></div>";
       }).join("") || '<div class="empty">Messages levu.</div>';
       if (atEnd) box.scrollTop = box.scrollHeight;
       ib.lastCount = j.msgs.length;
       ibCount();
+    }
+    // Fetched with the login, so there is no link anybody else could open.
+    // Kept per message: the chat repaints itself every few seconds.
+    var ibPics = {};
+    function ibPicHtml(ts) {
+      var u = ibPics[ib.phone + ":" + ts];
+      return u ? '<img class="ib-pic" src="' + u + '" alt="Patient pampina photo">'
+        : '<button type="button" class="btn btn--sm ib-picbtn" data-act="ib-pic" data-ts="' + esc(ts) + '">📷 Photo chudu</button>';
+    }
+    function ibPicOpen(el) {
+      var ts = el.dataset.ts, ph = ib.phone;
+      el.disabled = true;
+      fetch(ORIGIN + "/api/inbox?a=photo&phone=" + encodeURIComponent(ph) + "&ts=" + encodeURIComponent(ts), { headers: { Authorization: "Bearer " + tok } })
+        .then(function (r) { if (!r.ok) throw new Error("Photo teeyaleka poyam"); return r.blob(); })
+        .then(function (bl) { ibPics[ph + ":" + ts] = URL.createObjectURL(bl); el.outerHTML = ibPicHtml(ts); })
+        .catch(function (x) { el.disabled = false; toast(x.message); });
     }
     // The red line over the chat when a person must act, with the one
     // button it calls for.
@@ -7547,6 +7567,7 @@
       }
       // An action on the dashboard opens the screen where it is done; the call
       // list for anything about leads.
+      if (el.dataset.act === "ib-pic") { ibPicOpen(el); return; }
       if (el.dataset.act === "dash-go") {
         var gt = document.querySelector('.tab[data-t="' + el.dataset.tab + '"]'); if (gt) gt.click();
         if (el.dataset.tab === "inbox" && el.dataset.key === "read") { ib.filter = "read"; renderIbList(); }

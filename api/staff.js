@@ -824,6 +824,10 @@ module.exports = async (req, res) => {
     await guard.kvCommand(cfg, ["HSET", STATUS, key, s]);
     await guard.kvCommand(cfg, ["HSET", STATUS_TS, key, String(at)]).catch(() => {});
     await guard.kvCommand(cfg, ["HSET", "dl_status_by", key, me.phone]).catch(() => {});   // who moved it — for incentives
+    if (s === "closed") {
+      try { await require("./schedule.js").retireAiSlots(cfg, await leadPhoneOf(cfg, key), "closed", me.name); }
+      catch (e) { console.error("staff: retire slot", e && e.message); }
+    }
     // A plain stage change replaces whatever reason was on file.
     await guard.kvCommand(cfg, ["HDEL", "dl_outcome", key]).catch(() => {});
     await guard.kvCommand(cfg, ["HDEL", "dl_fu", key]).catch(() => {});
@@ -863,6 +867,14 @@ module.exports = async (req, res) => {
     else await guard.kvCommand(cfg, ["HDEL", "dl_fu", key]).catch(() => {});
     await regrade(cfg, key, OUTCOMES[o], o);
     const out = { ok: true, status: OUTCOMES[o], outcome: o, fu, at };
+    // They said no on the phone: the slot the agent held for them goes too, or
+    // they come back on the call list to "confirm" it and get its reminders.
+    if (["notinterested", "notravel", "dnd"].includes(o)) {
+      try {
+        const gone = await require("./schedule.js").retireAiSlots(cfg, await leadPhoneOf(cfg, key), o, me.name);
+        if (gone.length) out.slotsCancelled = gone.length;
+      } catch (e) { console.error("staff: retire slot", e && e.message); }
+    }
     // Asked not to be called or messaged: the same as their own STOP — the
     // opt-out set every nudge, follow-up and broadcast reads, and a D grade.
     if (o === "dnd") {
