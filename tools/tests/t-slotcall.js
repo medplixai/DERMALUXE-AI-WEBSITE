@@ -17,7 +17,7 @@ const grab = (name) => { const m = html.match(new RegExp("function " + name + "\
 const H = 3600000, NOW = Date.now();
 const state = { data: { appts: [] } };
 const sandbox = new Function("state", "DAYMS", "isAcad", "istToday", "fmtAt",
-  ["slotOf", "noAnsToday", "dayStartMs", "callWhy", "priority", "fuDue", "waitFor", "catOf", "catCompute", "catText"].map(grab).join("\n") +
+  ["slotOf", "noAnsToday", "dayStartMs", "nightWaiting", "callWhy", "priority", "fuDue", "waitFor", "catOf", "catCompute", "catText"].map(grab).join("\n") +
   "\nreturn { slotOf, noAnsToday, callWhy, priority, dayStartMs };");
 const F = sandbox(state, 86400000, () => false, () => new Date().toISOString().slice(0, 10), (t) => "T" + t);
 const t0 = F.dayStartMs();

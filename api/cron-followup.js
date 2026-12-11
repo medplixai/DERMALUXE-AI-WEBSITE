@@ -637,6 +637,10 @@ module.exports = async (req, res) => {
     }
   } catch (e) { console.error("cron: closing report", e && e.message); }
 
+  // The owner's late-morning note: the 10:45 AM run (cron is :15 UTC).
+  let morning = 0;
+  try { if (istHour === 10) morning = await require("./_morning.js").send(cfg, now); } catch (e) { console.error("cron: morning summary", e && e.message); }
+
   // ---- money already earned, quietly waiting ------------------------------
   // The balances sat on a screen nobody outside the clinic could see. Once a
   // day, at a civil hour, the people who owe something are reminded — nothing

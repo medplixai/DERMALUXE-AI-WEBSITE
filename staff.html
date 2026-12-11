@@ -2141,6 +2141,7 @@
       // agent's slots in the three weeks to 1 Dec, 18 of 28 unconfirmed ones
       // did not come; all 4 that got the call did.
       if (slotOf(l)) return "slot";
+      if (!acad && nightWaiting(l)) return "night";
       if (!(l.status === "new" || l.status === "contacted")) return "";
       var age = Date.now() - (l.ts || 0), last = Math.max(l.lastCall || 0, l.touched || 0);
       // Ettaledu: try again three hours later the same day, up to twice a
@@ -2161,6 +2162,15 @@
       if (age > 14 * DAYMS) return "";
       return Date.now() - last > 2 * DAYMS ? "again" : "";
     }
+    // Wrote after 9 PM, nobody has touched it yet: on top of the call list
+    // until 1 PM, whatever its grade (11 Dec: 31 of 89 night enquiries in a
+    // fortnight had no status, against one in five of the day's).
+    function nightWaiting(l) {
+      var t0 = dayStartMs(), now = Date.now();
+      if (now >= t0 + 13 * 3600000) return false;
+      var from = t0 - (new Date(t0).getDay() === 1 ? DAYMS : 0) - 3 * 3600000;   // Monday reaches back over Sunday
+      return (l.ts || 0) >= from && l.ts < t0 + 9 * 3600000 && l.status === "new" && !l.outcome && !l.lastCall && !l.low;
+    }
     // The upcoming slot the agent held for this person, not yet confirmed.
     function slotOf(l) {
       var ph = String((l && l.phone) || "").replace(/\D/g, "").slice(-10); if (ph.length !== 10) return null;
@@ -2174,7 +2184,7 @@
       return hit;
     }
     function noAnsToday(l) { var t0 = dayStartMs(); return (l.notes || []).filter(function (n) { return n && Number(n.ts) >= t0 && /ettaledu|switch ?off|not answering/i.test(String(n.text || "")); }).length; }
-    var CALL_WHY = [["slot", "AI ichina slot — confirm call"], ["fresh", "evaru inka matladanivi"], ["retry", "ettaledu — malli try"], ["fu", "follow-up ivala"], ["callback", "malli call cheyyamannaru"], ["again", "2+ rojula kritam matladaru, inka decide avvaledu"]];
+    var CALL_WHY = [["slot", "AI ichina slot — confirm call"], ["night", "rathri vachinavi — modata call"], ["fresh", "evaru inka matladanivi"], ["retry", "ettaledu — malli try"], ["fu", "follow-up ivala"], ["callback", "malli call cheyyamannaru"], ["again", "2+ rojula kritam matladaru, inka decide avvaledu"]];
     function needsCall(l) { return !!callWhy(l, false); }
     // "Leads today" is the day's leads nobody has dealt with yet. Once a call
     // is logged or a status picked, the lead moves to that status's own list
@@ -2278,6 +2288,7 @@
       var s = l.score || (l.heat === "hot" ? 70 : l.heat === "warm" ? 45 : 20), why = [];
       var sl = slotOf(l);
       if (sl) { s += 200; why.push("🔴 Slot " + fmtAt(sl.at) + " — confirm call cheyyandi"); }
+      if (!isAcad(l) && nightWaiting(l)) { s += 120; why.push("🌙 rathri vachindi — modata call"); }
       if (l.grade) why.push(l.grade + " grade · " + (l.score || 0));
       // A transplant is worth two hundred consultations (owner, 3 Dec: "hair
       // transplantation ki baga focus cheyyali"); it goes up the call list.
