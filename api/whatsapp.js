@@ -66,7 +66,7 @@ or when booking info is ready:
 heat: hot = ready to book / picked or asked slots / urgent; warm = interested, asking details; cold = casual browsing.
 slot_ts: when the patient CONFIRMS a specific day + time, ALSO add "slot_ts":"YYYY-MM-DD HH:mm" (24-hour, IST) inside lead — compute the real calendar date from the current IST date/time given in context (e.g. if today is Sun Aug 10 2026 and they pick "Repu 6:30 PM" → "2026-08-11 18:30"). Omit until a specific time is fixed — our reminder system auto-messages the patient from this.
 cancel: if the patient wants to CANCEL their appointment (and is not picking a new time), add "cancel":true inside lead. For reschedule just output the new slot_ts — old booking auto-replace avutundi. The context shows this patient's upcoming appointment if any — confirm that time with them before cancelling, and be warm about rebooking later.
-Optionally add "send_location":true when the patient asks for the address/directions, "buttons":["option1","option2"] when offering choices, "slots":["Ivala 6:30 PM","Repu 11:00 AM",...] when asking for the appointment time, "send_catalog":true when someone asks about the DermaLuxe Academy / training courses (the course catalog PDF is sent automatically with your reply — mention "Course catalog PDF ikkada pampistunnanu 📄"), "trust":true when the patient hesitates (asks who the doctor is / whether results come / is it safe / will think about it) — the doctor's card with her qualifications goes out after your reply, "family":[{"name":"…","concern":"…"}] inside lead when more than one person is coming in the same slot (amma + koothuru), "voice":true when the patient would clearly rather listen than read (asks for voice, says they cannot read well, elderly writing with difficulty) — your reply is also sent as a voice note from then on, and "urgent":"<one line>" for medical emergencies.`;
+Optionally add "send_location":true when the patient asks for the address/directions, "buttons":["option1","option2"] when offering choices, "slots":["Ivala 6:30 PM","Repu 11:00 AM",...] when asking for the appointment time, "send_catalog":true when someone asks about the DermaLuxe Academy / training courses (the course catalog PDF is sent automatically with your reply — mention "Course catalog PDF ikkada pampistunnanu 📄"), "trust":true when the patient hesitates (asks who the doctor is / whether results come / is it safe / will think about it) — the doctor's card with her qualifications goes out after your reply, "family":[{"name":"…","concern":"…"}] inside lead when more than one person is coming in the same slot (amma + koothuru), "voice":true when the patient would clearly rather listen than read (asks for voice, says they cannot read well, elderly writing with difficulty) — your reply is also sent as a voice note from then on, and "urgent":"<one line>" for medical emergencies, and "abuse":true ONLY when the sender is sexually propositioning you or the staff, asking for a personal number or to meet privately, asking for sexual services, or abusing — never for a genuine health question (private parts, STD, sexual health, hair removal anywhere), which gets the confidential consultation as usual.`;
 
 const CLINIC_FACTS = facts.clinicFacts("WhatsApp", WA_RULES);
 // The clinic's whole brief — fees, treatments, rules, academy — is about seven
@@ -618,6 +618,18 @@ async function apptCtx(cfg, digits) {
   } catch (e) { return ""; }
 }
 
+// What the clinic's own booking messages told this patient in the last two
+// days. They go out from the desk's screen, not through the agent, so on 10 Dec
+// it was asked "appointment cancel ani msg chesaru?" and guessed a mistake.
+async function deskSaid(cfg, digits) {
+  try {
+    const th = await require("./_inbox.js").thread(cfg, digits);
+    const m = (th.msgs || []).filter((x) => x.via === "desk" && Date.now() - Number(x.ts) < 2 * 86400000).slice(-2);
+    if (!m.length) return "";
+    return `[OUR CLINIC ALREADY SENT THIS PATIENT: ${m.map((x) => `"${String(x.text).replace(/\s+/g, " ").slice(0, 200)}" (${apptFmtIst(Number(x.ts))})`).join(" then ")}. If they ask about it, go by it — never call it a mistake or guess why; the team can confirm on a call.] `;
+  } catch (e) { return ""; }
+}
+
 // Patient cancelled → drop queued reminders + tell the team so a human can
 // follow up (a win-back call beats a silent empty chair).
 // ✅ Vastanu tap (day-before appointment_confirm template) → flag the
@@ -817,6 +829,7 @@ async function academyCtx(cfg, hist, text) {
   try {
     const inConvo = ACADEMY_ASK.test(String(text || "")) || (hist || []).slice(-4).some((t) => ACADEMY_ASK.test(String(t.u || "")) || /academy/i.test(String(t.a || "")));
     if (!inConvo || !cfg) return "";
+    if (acadDocs.BATCH.closed()) return "[ACADEMY: the launch offer has ENDED and that batch has already started. Quote NO fee, offer, batch date or seat count and ask for no payment. Say the academy team will call with the next batch date and fee, and ask a convenient time.] ";
     const seats = acadDocs.BATCH.seats;
     const booked = await require("./_seats.js").booked(cfg), left = seats - booked;
     const days = Math.max(0, Math.ceil((acadDocs.BATCH.offerEndMs - Date.now()) / 86400000));
@@ -852,7 +865,7 @@ async function flushPendingMaterial(cfg, cloud) {
 // Academy enquiry → send the course catalog PDF once per number per 30 days.
 async function maybeSendCatalog(cfg, cloud, out, text) {
   const wants = out.send_catalog === true || ACADEMY_ASK.test(String(text || "")) || /^academy/i.test(String((out.lead && out.lead.concern) || ""));
-  if (!wants) return false;
+  if (!wants || acadDocs.BATCH.closed()) return false;          // the catalog prints the ended offer
   const digits = String(cloud.to || "").replace(/\D/g, "").slice(-10);
   if (cfg && digits) {
     try {
@@ -1660,6 +1673,11 @@ module.exports = async (req, res) => {
   const globalCap = await guard.rateLimit(cfg, `rl:wa:g:${guard.today()}`, 400, 90000);
   if (!globalCap.allowed) return respond(FALLBACK_REPLY);
 
+  // Stopped for abuse (_abuse.js): the message is in the inbox, nothing else.
+  if (patientChat() && await require("./_abuse.js").muted(cfg, digits)) {
+    return isMeta ? res.status(200).json({ ok: true, muted: true }) : twiml(res, "");
+  }
+
   // A colleague has taken this conversation over: the agent stays quiet and
   // the people who can answer are told there is a message waiting.
   if (patientChat()) {
@@ -1769,7 +1787,7 @@ module.exports = async (req, res) => {
   // non-empty = an academy enquiry, where fees may be said. A student is not
   // being sold a seat, so the seat count stays out of their chat.
   const acadLine = acad === "student" ? "" : await academyCtx(cfg, hist, acad === "lead" ? "academy" : text);
-  let extraCtx = nowIstCtx() + apptLine + acadLine + (profile && profile.name
+  let extraCtx = nowIstCtx() + apptLine + (cfg ? await deskSaid(cfg, digits) : "") + acadLine + (profile && profile.name
     ? `[returning patient — name: ${profile.name}${profile.concern ? ", last concern: " + profile.concern : ""}] `
     : "");
   // The desk sent this patient times to pick from (staff "⏰ Slots pampu") and
@@ -1991,7 +2009,7 @@ module.exports = async (req, res) => {
     } catch (e) { console.error("wa: qualify", e && e.message); }
     slow("model");
     // The editor: a deterministic read of the reply before it goes out.
-    try { out = await lint.check(cfg, out, text, hist.slice(-3).map((t) => t.a), { profileName, channel: "wa", analysis: !!imageId, academy: !!acadLine, booked: /upcoming appointment/.test(apptLine), deadline: t0 + 30000 }); }
+    try { out = await lint.check(cfg, out, text, hist.slice(-3).map((t) => t.a), { profileName, channel: "wa", analysis: !!imageId, academy: !!acadLine, booked: /upcoming appointment/.test(apptLine), deadline: t0 + 30000, known: `${apptLine} ${hist.slice(-6).map((h) => h && h.u).join(" ")}` }); }
     catch (e) { console.error("wa: lint", e && e.message); }
     slow("editor");
     // Once more just before it goes: the reply and the editor take seconds,
@@ -2035,6 +2053,13 @@ module.exports = async (req, res) => {
         }
       }
     } catch (e) { console.error("wa: price block", e && e.message); }
+  }
+
+  // Propositions or abuse: one line, then the number goes quiet.
+  if (out.abuse === true && patientChat()) {
+    try { await require("./_abuse.js").mute(cfg, digits, profileName, text); } catch (e) { console.error("wa: abuse", e && e.message); }
+    out = { reply: require("./_abuse.js").LINE, lead: null };
+    speak = false;
   }
 
   let justBooked = 0;
@@ -2258,6 +2283,7 @@ module.exports = async (req, res) => {
   }
   return twiml(res, out.reply);
 };
+module.exports.deskSaid = deskSaid;
 module.exports.confirmAppt = confirmAppt;
 module.exports.askClaude = askClaude;
 module.exports.recordRating = recordRating;

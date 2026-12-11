@@ -21,6 +21,10 @@ const notify = require("./_notify.js");
 
 const GAPS_MIN = [60, 20 * 60, 48 * 60];
 const LATER = /\b(tell|let)\s+you\s+later\b|\b(i'?ll|i will)\s+(call|come back|tell|inform|let you know)\b|\blater\b|\b(tarvata|taruvata|tharvatha|taravata)\b|\b(chepthanu|cheptanu|chebutanu|chebuthanu|chepta)\b|\bphone\s+chesi\b|తర్వాత|చెప్తాను/i;
+// Put off in their own words: "one month time", "dabbulu levu", "nene cheptanu".
+// Asked of their last few messages, not only the last — on 10 Dec the answer to
+// "Vastale one month lo no money" was a nudge an hour later.
+const DEFER = /\b(one|1|two|2|oka|rendu)\s*(month|nela)\s*(lo\b|time|tarvata|taruvata|tharvatha|padath|aagi)|next month|\b(month|nela)\s*(tarvata|taruvata|tharvatha)|\bno money\b|dabbul?u?\s+levu|money\s+(ledu|levu|probl)|\bnene\s+(chep|cheb)|నెల తర్వాత|డబ్బులు లేవు/i;
 const parse = (s, d) => { try { return JSON.parse(s); } catch (e) { return d; } };
 
 // `ctx`: see _recover.findStranded — the shared inbox rows and opt-out list.
@@ -105,6 +109,7 @@ async function run(cfg, max, until, ctx) {
     try {
       const th = await inbox.thread(cfg, c.phone);
       const msgs = (th.msgs || []).slice(-10);
+      if (msgs.filter((m) => m.dir === "in").slice(-4).some((m) => DEFER.test(String(m.text || "")))) continue;
       // Our own messages that got no answer — an earlier nudge, above all —
       // join the reply before them. Paired strictly one-for-one they fell
       // out, and on 29 Nov the same "shave, don't wax" tip went to one
@@ -125,7 +130,7 @@ async function run(cfg, max, until, ctx) {
       // The editor checks the language against what the patient wrote, not
       // against this English instruction.
       const theirs = msgs.filter((m) => m.dir === "in").map((m) => m.text).slice(-3).join("\n");
-      const checked = await lint.check(cfg, out, theirs, msgs.filter((m) => m.dir === "out").map((m) => m.text), { channel: "re", profileName: c.name });
+      const checked = await lint.check(cfg, out, theirs, msgs.filter((m) => m.dir === "out").map((m) => m.text), { channel: "re", profileName: c.name, known: theirs });
       const text = String(checked.reply || "").trim();
       if (!text) continue;
       if (!(await notify.sendWa(c.phone, text))) continue;
@@ -138,4 +143,4 @@ async function run(cfg, max, until, ctx) {
   return res;
 }
 
-module.exports = { run, candidates, langOf, GAPS_MIN };
+module.exports = { DEFER, run, candidates, langOf, GAPS_MIN };

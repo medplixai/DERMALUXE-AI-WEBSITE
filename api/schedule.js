@@ -396,10 +396,13 @@ async function tellRebook(ph, first) {
 // the message's first word, which for a booking is "📅".
 async function tellPatient(ph, text, name) {
   if (!ph) return;
+  // Kept in the chat too, so the desk and the agent can see what was said.
+  const note = () => require("./_inbox.js").log(guard.kvConfig(), ph, { dir: "out", text, by: "clinic", via: "desk" }).catch(() => {});
   try {
-    if (await notify.sendWa(ph, text)) return;
+    if (await notify.sendWa(ph, text)) return void await note();
     const first = String(name || "").trim().split(/\s+/)[0] || "andi";
-    await notify.sendWaTemplate(ph, "clinic_update", [first, String(text).slice(0, 250)]);
+    const t = await notify.sendWaTemplate(ph, "clinic_update", [first, String(text).slice(0, 250)]);
+    if (t && t.ok) await note();
   } catch (e) { console.error("schedule: notify", e && e.message); }
 }
 

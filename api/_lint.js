@@ -352,7 +352,21 @@ function stripTreatmentPrices(reply, opts) {
 
 // Lint, rewrite if needed, and write the editor's log line. Returns the reply to send.
 let allowCache = { at: 0, set: null };
+// Whatever the editor did or did not do, no reply leaves offering a time the
+// clinic does not sit (_slottimes.js).
 async function check(cfg, out, patientText, recent, opts) {
+  const done = await edit(cfg, out, patientText, recent, opts);
+  if (!done) return done;
+  const times = require("./_slottimes.js");
+  const known = `${patientText || ""} ${(opts && opts.known) || ""}`;
+  const f = times.fix(done.reply, known);
+  const slots = times.fixSlots(done.slots);
+  if (!f.cut && (!slots || slots.length === done.slots.length)) return done;
+  console.log("reply lint: time outside clinic slots removed", (opts && opts.channel) || "wa");
+  return Object.assign({}, done, { reply: f.reply }, slots ? { slots } : {});
+}
+
+async function edit(cfg, out, patientText, recent, opts) {
   const o = Object.assign({}, opts || {}, { recent });
   // The owner's price policy: numbers it permits are not faults. Read once a
   // few minutes, not once a reply.

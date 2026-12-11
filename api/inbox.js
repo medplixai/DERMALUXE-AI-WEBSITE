@@ -295,6 +295,7 @@ module.exports = async (req, res) => {
     if (!sent) return json(res, 502, { error: "WhatsApp ki vellaledu — phone lo direct ga call cheyandi" });
     await inbox.log(cfg, ph, { dir: "out", text: via === "template" && text.length > 250 ? text.slice(0, 250) + "…" : text, by: me.name, via });
     await inbox.setHuman(cfg, ph, true, me.name);
+    await require("./_abuse.js").unmute(cfg, ph).catch(() => {});
     await audit(cfg, me, `replied on WhatsApp to ${ph} (${via})`);
     return json(res, 200, { ok: true, via, human: { by: me.name, ts: Date.now() } });
   }

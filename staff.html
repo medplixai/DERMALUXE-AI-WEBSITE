@@ -4341,7 +4341,7 @@
         var cls = m.dir === "in" ? "in" : (m.by === "ai" ? "ai" : "st");
         // Why an automatic message went out — otherwise the desk sees the
         // agent writing to a patient hours later and cannot tell what it was.
-        var VIA = { template: "template", reengage: "malli palakarinchindi", resumed: "AI venakki teesukundi", recovered: "aagipoina reply", advance: "advance vachindi", draft: "draft" };
+        var VIA = { template: "template", reengage: "malli palakarinchindi", resumed: "AI venakki teesukundi", recovered: "aagipoina reply", advance: "advance vachindi", draft: "draft", desk: "appointment message" };
         var w = m.dir === "in" ? "" : (m.by === "ai" ? "🤖 AI" : "👤 " + m.by) + (VIA[m.via] ? " · " + VIA[m.via] : "") + " · ";
         // A photo the patient sent: one tap to see it (11 Dec).
         var pic = m.photo ? ibPicHtml(m.ts) : "";

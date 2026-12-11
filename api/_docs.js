@@ -69,6 +69,9 @@ const BATCH = {
 // Last moment of the launch offer, 23:59:59 IST on offerEndISO.
 BATCH.offerEndMs = Date.parse(BATCH.offerEndISO + "T23:59:59+05:30");
 BATCH.startMs = Date.parse(BATCH.startISO + "T00:00:00+05:30");
+// The offer is over and the batch it was for has begun: nothing about either
+// is to be quoted until new dates are written above.
+BATCH.closed = (now) => (now || Date.now()) > BATCH.offerEndMs && (now || Date.now()) > BATCH.startMs;
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
