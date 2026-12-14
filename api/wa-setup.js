@@ -33,6 +33,20 @@ const TEMPLATES = [
     components: [{ type: "BODY", text: "Namaste {{1}} garu, DermaLuxe by Medicare, Eluru lo mee payment Rs. {{2}} maaku {{3}} na andindi.\n\nEmaina doubt unte ee message ki reply cheyandi. Thank you.", example: { body_text: [["Priya", "500", "12 Dec 2026"]] } }],
   },
   {
+    name: "dl_med_offer_v1", category: "UTILITY", language: "en",
+    components: [
+      { type: "BODY", text: "Namaste {{1}} garu, DermaLuxe by Medicare lo doctor raasina mandulu time ki vesukovadaniki ikkada WhatsApp lo gurthu cheyamantara? ({{2}})\n\nKindha okkasari nokkandi.", example: { body_text: [["Priya", "udayam, ratri - 7 rojulu"]] } },
+      { type: "BUTTONS", buttons: [{ type: "QUICK_REPLY", text: "Gurthu cheyandi" }, { type: "QUICK_REPLY", text: "Reminder vaddu" }] },
+    ],
+  },
+  {
+    name: "dl_med_v1", category: "UTILITY", language: "en",
+    components: [
+      { type: "BODY", text: "Namaste {{1}} garu, mee {{2}} mandulu vesukune time ayindi.\n\nPrescription lo raasinattu vesukondi. Doubt unte ee message ki reply cheyandi.", example: { body_text: [["Priya", "udayam (tinaka mundu)"]] } },
+      { type: "BUTTONS", buttons: [{ type: "QUICK_REPLY", text: "Vesukunnanu" }, { type: "QUICK_REPLY", text: "Reminders aapandi" }] },
+    ],
+  },
+  {
     name: "dl_rx_v1", category: "UTILITY", language: "en", samplePdf: true,
     components: [{ type: "HEADER", format: "DOCUMENT" }, { type: "BODY", text: "Namaste {{1}} garu, {{2}} na DermaLuxe by Medicare, Eluru lo mee visit prescription ee message tho pampamu. Doctor cheppina prakaram vaadandi. Emaina doubt unte ee message ki reply cheyandi.", example: { body_text: [["Priya", "12 Dec 2026"]] } }],
   },

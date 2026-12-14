@@ -13,6 +13,7 @@ const crypto = require("crypto");
 const guard = require("./_guard.js");
 const notify = require("./_notify.js");
 const inbox = require("./_inbox.js");
+const medplan = require("./_medplan.js");
 
 const MAX_PDF = 3 * 1024 * 1024;
 const ten = (p) => String(p || "").replace(/\D/g, "").slice(-10);
@@ -87,6 +88,17 @@ module.exports = async (req, res) => {
   const cfg = guard.kvConfig();
   if (!cfg) return res.status(501).json({ error: "Storage not configured" });
   let b = {}; try { b = JSON.parse(raw); } catch (e) { return res.status(400).json({ error: "bad body" }); }
+
+  // A medicine schedule is not a message: it is stored, and _medplan.js asks
+  // the patient. Sending the same one again only overwrites it.
+  if (b.kind === "medplan") {
+    const to = ten(b.phone);
+    if (to.length !== 10) return res.status(400).json({ error: "phone is needed" });
+    if (process.env.HMS_SEND_MODE !== "live" && !guard.ownerPhones().map(ten).includes(to)) return res.status(200).json({ ok: false, skipped: "test mode: owner numbers only" });
+    if (await guard.setHas(cfg, "optout", to)) return res.status(200).json({ ok: false, skipped: "patient asked for no messages" });
+    await guard.kvCommand(cfg, ["SET", `hms:pt:${to}`, "1", "EX", String(365 * 86400)]).catch(() => {});
+    return res.status(200).json(Object.assign({ ok: true }, await medplan.save(cfg, to, b, Date.now())));
+  }
 
   const kind = Object.prototype.hasOwnProperty.call(KINDS, b.kind) ? KINDS[b.kind] : null;
   const ph = ten(b.phone);

@@ -1610,6 +1610,12 @@ module.exports = async (req, res) => {
     }
   }
 
+  // ---- Medicine reminder taps (_medplan.js) -------------------------------
+  if (cfg && !imageId && !audioId) {
+    const said = await require("./_medplan.js").reply(cfg, digits, text, Date.now()).catch(() => null);
+    if (said) return respond(said);
+  }
+
   // ---- Day-before confirm buttons + post-visit rating taps ---------------
   if (cfg && !imageId && !audioId) {
     const raw = text.trim();

@@ -111,6 +111,7 @@
     }
   },
   "crons": [
+    { "path": "/api/cron-med", "schedule": "*/15 * * * *" },
     {
       "path": "/api/cron-post",
       "schedule": "*/10 * * * *"
