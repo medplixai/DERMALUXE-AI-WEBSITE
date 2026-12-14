@@ -29,6 +29,10 @@ const TEMPLATES = [
     components: [{ type: "HEADER", format: "DOCUMENT" }, { type: "BODY", text: "Namaste {{1}} garu, DermaLuxe by Medicare, Eluru lo mee bill {{2}} siddham ayindi.\n\nBill amount: Rs. {{3}}\nMeeru chellinchindi: Rs. {{4}}\nBalance: Rs. {{5}}\n\nEmaina doubt unte ee message ki reply cheyandi. Thank you.", example: { body_text: [["Priya", "DL-1644", "1,250", "1,000", "250"]] } }],
   },
   {
+    name: "dl_receipt_v1", category: "UTILITY", language: "en",
+    components: [{ type: "BODY", text: "Namaste {{1}} garu, DermaLuxe by Medicare, Eluru lo mee payment Rs. {{2}} maaku {{3}} na andindi.\n\nEmaina doubt unte ee message ki reply cheyandi. Thank you.", example: { body_text: [["Priya", "500", "12 Dec 2026"]] } }],
+  },
+  {
     name: "dl_rx_v1", category: "UTILITY", language: "en", samplePdf: true,
     components: [{ type: "HEADER", format: "DOCUMENT" }, { type: "BODY", text: "Namaste {{1}} garu, {{2}} na DermaLuxe by Medicare, Eluru lo mee visit prescription ee message tho pampamu. Doctor cheppina prakaram vaadandi. Emaina doubt unte ee message ki reply cheyandi.", example: { body_text: [["Priya", "12 Dec 2026"]] } }],
   },

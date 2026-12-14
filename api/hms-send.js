@@ -26,6 +26,12 @@ const KINDS = {
     params: (b, name) => [name, clean(b.billNo), clean(b.amount), clean(b.paid), clean(b.balance)],
     chat: (p) => `🧾 ${p[0]} garu, mee bill ${p[1]}: Rs. ${p[2]}, chellinchindi Rs. ${p[3]}, balance Rs. ${p[4]}.`,
   },
+  receipt: {
+    need: ["amount", "date"],
+    template: () => "dl_receipt_v1",
+    params: (b, name) => [name, clean(b.amount), clean(b.date)],
+    chat: (p) => `🧾 ${p[0]} garu, ${p[2]} na mee payment Rs. ${p[1]} andindi.`,
+  },
   rx: {
     need: ["visitDate", "pdf"],
     template: () => "dl_rx_v1",
