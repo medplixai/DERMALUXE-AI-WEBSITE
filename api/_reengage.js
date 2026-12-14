@@ -24,7 +24,7 @@ const LATER = /\b(tell|let)\s+you\s+later\b|\b(i'?ll|i will)\s+(call|come back|t
 // Put off in their own words: "one month time", "dabbulu levu", "nene cheptanu".
 // Asked of their last few messages, not only the last — on 10 Dec the answer to
 // "Vastale one month lo no money" was a nudge an hour later.
-const DEFER = /\b(one|1|two|2|oka|rendu)\s*(month|nela)\s*(lo\b|time|tarvata|taruvata|tharvatha|padath|aagi)|next month|\b(month|nela)\s*(tarvata|taruvata|tharvatha)|\bno money\b|dabbul?u?\s+levu|money\s+(ledu|levu|probl)|\bnene\s+(chep|cheb)|నెల తర్వాత|డబ్బులు లేవు/i;
+const DEFER = /\b(one|1|two|2|oka|rendu)\s*(month|nela)\s*(lo\b|time|tarvata|taruvata|tharvatha|padath|aagi)|next month|\b(month|nela)\s*(tarvata|taruvata|tharvatha)|\bno money\b|dabbul?u?\s+levu|money\s+(ledu|levu|probl)|\bnene\s+(chep|cheb)|preg?n[ae]nt|pragn|i can'?t\b|\br(a|aa)(lemu|lenu)\b|గర్భ|నెల తర్వాత|డబ్బులు లేవు/i;
 const parse = (s, d) => { try { return JSON.parse(s); } catch (e) { return d; } };
 
 // `ctx`: see _recover.findStranded — the shared inbox rows and opt-out list.

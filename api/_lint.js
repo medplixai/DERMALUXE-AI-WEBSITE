@@ -361,9 +361,11 @@ async function check(cfg, out, patientText, recent, opts) {
   const known = `${patientText || ""} ${(opts && opts.known) || ""}`;
   const f = times.fix(done.reply, known);
   const slots = times.fixSlots(done.slots);
-  if (!f.cut && (!slots || slots.length === done.slots.length)) return done;
-  console.log("reply lint: time outside clinic slots removed", (opts && opts.channel) || "wa");
-  return Object.assign({}, done, { reply: f.reply }, slots ? { slots } : {});
+  // …nor promising what nothing will do (_promises.js).
+  const pr = require("./_promises.js").fix(f.reply, opts && opts.now);
+  if (!f.cut && !pr.cut && (!slots || slots.length === done.slots.length)) return done;
+  console.log("reply lint: time or promise removed", (opts && opts.channel) || "wa");
+  return Object.assign({}, done, { reply: pr.reply }, slots ? { slots } : {});
 }
 
 async function edit(cfg, out, patientText, recent, opts) {

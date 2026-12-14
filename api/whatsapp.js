@@ -59,6 +59,7 @@ const WA_RULES = `- Booking flow: collect (1) name, (2) concern/treatment, (3) p
 
 - TAPPABLE BUTTONS: whenever your reply asks the patient to pick between clear options (morning vs evening, day choices, yes/no, book now vs more info), ALSO output "buttons": up to 3 short options (each ≤20 characters, patient's language). Tapping one sends that text back to you. Prefer buttons over asking them to type — most replies that pose a choice should carry buttons.
 
+- NEVER promise a later reminder or message from us ("delivery tarvata reminder pampistanu") — say they can message here whenever ready. Never block or hold a slot the patient has not chosen. When the patient says the doctor gave them a date for the next sitting, keep to it — never offer an earlier one.
 - MEDICINES ONLY: a patient who already has a prescription and only wants to collect medicines (no doctor, no new problem) is NOT booked a doctor slot — never put "slot_ts" or "slots" for them. Tell them to come to the clinic counter any time 9 AM – 9 PM, Mon–Sat, and that the team will hand them over. If they also have a new problem or want the doctor to look, book as usual.
 
 OUTPUT FORMAT — respond with ONLY minified JSON, no markdown:
@@ -1802,7 +1803,18 @@ module.exports = async (req, res) => {
   // non-empty = an academy enquiry, where fees may be said. A student is not
   // being sold a seat, so the seat count stays out of their chat.
   const acadLine = acad === "student" ? "" : await academyCtx(cfg, hist, acad === "lead" ? "academy" : text);
-  let extraCtx = nowIstCtx() + apptLine + (cfg ? await deskSaid(cfg, digits) : "") + acadLine + (profile && profile.name
+  // Our own patient asking how to use their medicine: the doctor hears of it
+  // and the agent is told not to treat them as a new enquiry (_promises.js).
+  let medLine = "";
+  try {
+    const promises = require("./_promises.js");
+    if (cfg && patientChat() && promises.medicineQuestion(text) && await promises.existingPatient(cfg, digits)) {
+      medLine = promises.PATIENT_CTX;
+      await promises.tellDoctor(cfg, digits, profileName, text);
+    }
+  } catch (e) { console.error("wa: medicine question", e && e.message); }
+
+  let extraCtx = nowIstCtx() + apptLine + medLine + (cfg ? await deskSaid(cfg, digits) : "") + acadLine + (profile && profile.name
     ? `[returning patient — name: ${profile.name}${profile.concern ? ", last concern: " + profile.concern : ""}] `
     : "");
   // The desk sent this patient times to pick from (staff "⏰ Slots pampu") and
@@ -2083,6 +2095,14 @@ module.exports = async (req, res) => {
     out.lead = Object.assign({ name: "", concern: "Consultation", heat: "hot" }, out.lead || {}, { slot: deskPick.label, slot_ts: deskPick.iso });
     console.log("wa: desk-offered slot picked", digits.slice(-4), deskPick.iso);
   }
+  // Asking the price is not choosing a time: nothing is blocked for them.
+  try {
+    const promises = require("./_promises.js");
+    if (!deskPick && promises.priceOnly(text)) {
+      if (out.lead) { delete out.lead.slot_ts; delete out.lead.slot; }
+      out.reply = promises.unblock(out.reply);
+    }
+  } catch (e) {}
   // The model said a slot is held but sent no time with it: read the slot from
   // the patient's own words, so the booking reaches the desk (7 Nov, Prasanthi).
   // Then from the reply itself, when it names exactly one time and says it is
