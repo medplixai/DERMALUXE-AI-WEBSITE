@@ -136,6 +136,8 @@ async function sendWaTemplate(digits, templateName, params, lang, opts) {
         language: { code: lang || "en" },
         components: (() => {
           const c = [];
+          // a PDF already uploaded to WhatsApp, on a template with a DOCUMENT header
+          if (opts && opts.documentId) c.push({ type: "header", parameters: [{ type: "document", document: { id: opts.documentId, filename: opts.filename || "document.pdf" } }] });
           if (params && params.length) c.push({ type: "body", parameters: params.map((v) => ({ type: "text", text: tplText(v) })) });
           if (opts && opts.urlSuffix) c.push({ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: String(opts.urlSuffix).slice(0, 200) }] });
           return c;

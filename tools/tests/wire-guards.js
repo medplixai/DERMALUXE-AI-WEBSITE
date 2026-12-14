@@ -17,6 +17,7 @@ const PUBLIC_ON_PURPOSE = {
   "chat.js": "the website chat widget — origin allowlist + per-IP and daily caps",
   "reviews.js": "the homepage's Google rating — read-only, cached, rate limited",
   "pay.js": "the patient's bill link — HMAC-signed per bill, no phone number in it, rate limited",
+  "hms-send.js": "HMS server — HMAC over timestamp + body, closed until the secret is set",
   "pay-hook.js": "Razorpay webhook — HMAC signature over the raw body",
 };
 console.log("how each endpoint decides who may call it\n");

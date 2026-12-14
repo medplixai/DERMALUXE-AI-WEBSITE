@@ -18,6 +18,27 @@ const TEMPLATES = [
   // deleted here so that re-running setup can never submit them again. They may
   // still exist in the Meta account and should be deleted there too.
 
+  // Sent for the hospital system by hms-send.js. Amounts, dates and names only:
+  // no medicine, test or diagnosis (families share phones).
+  {
+    name: "dl_bill_v1", category: "UTILITY", language: "en",
+    components: [{ type: "BODY", text: "Namaste {{1}} garu, DermaLuxe by Medicare, Eluru lo mee bill {{2}} siddham ayindi.\n\nBill amount: Rs. {{3}}\nMeeru chellinchindi: Rs. {{4}}\nBalance: Rs. {{5}}\n\nEmaina doubt unte ee message ki reply cheyandi. Thank you.", example: { body_text: [["Priya", "DL-1644", "1,250", "1,000", "250"]] } }],
+  },
+  {
+    name: "dl_bill_pdf_v1", category: "UTILITY", language: "en", samplePdf: true,
+    components: [{ type: "HEADER", format: "DOCUMENT" }, { type: "BODY", text: "Namaste {{1}} garu, DermaLuxe by Medicare, Eluru lo mee bill {{2}} siddham ayindi.\n\nBill amount: Rs. {{3}}\nMeeru chellinchindi: Rs. {{4}}\nBalance: Rs. {{5}}\n\nEmaina doubt unte ee message ki reply cheyandi. Thank you.", example: { body_text: [["Priya", "DL-1644", "1,250", "1,000", "250"]] } }],
+  },
+  {
+    name: "dl_rx_v1", category: "UTILITY", language: "en", samplePdf: true,
+    components: [{ type: "HEADER", format: "DOCUMENT" }, { type: "BODY", text: "Namaste {{1}} garu, {{2}} na DermaLuxe by Medicare, Eluru lo mee visit prescription ee message tho pampamu. Doctor cheppina prakaram vaadandi. Emaina doubt unte ee message ki reply cheyandi.", example: { body_text: [["Priya", "12 Dec 2026"]] } }],
+  },
+  {
+    name: "dl_followup_v1", category: "UTILITY", language: "en",
+    components: [
+      { type: "BODY", text: "Namaste {{1}} garu, DermaLuxe by Medicare, Eluru nunchi gurthu chesthunnamu: mee follow-up visit date {{2}}.\n\nMeeru raagalara? Kindha button nokki cheppandi.", example: { body_text: [["Priya", "20 Dec 2026"]] } },
+      { type: "BUTTONS", buttons: [{ type: "QUICK_REPLY", text: "Vastanu" }, { type: "QUICK_REPLY", text: "Date marchali" }] },
+    ],
+  },
   {
     name: "appointment_reminder",
     category: "UTILITY",
@@ -368,8 +389,36 @@ const TEMPLATES = [
 // Local bookkeeping keys (optional/optionalWhy) must not reach Graph.
 function payload(tpl) {
   const out = {};
-  for (const k of Object.keys(tpl)) if (k !== "optional" && k !== "optionalWhy") out[k] = tpl[k];
+  for (const k of Object.keys(tpl)) if (k !== "optional" && k !== "optionalWhy" && k !== "samplePdf") out[k] = tpl[k];
   return out;
+}
+
+// A DOCUMENT header is reviewed with a sample file, uploaded first. A one-line
+// PDF made here, never a real bill or prescription.
+function samplePdf() {
+  const text = "BT /F1 14 Tf 40 780 Td (SAMPLE - test document, not a real bill or prescription) Tj ET";
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${text.length} >>\nstream\n${text}\nendstream`, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let out = "%PDF-1.4\n"; const at = [];
+  objs.forEach((o, i) => { at.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const x = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + at.map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("");
+  return Buffer.from(out + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`);
+}
+async function sampleHandle(token) {
+  const app = await (await fetch("https://graph.facebook.com/v21.0/app", { headers: { Authorization: `Bearer ${token}` } })).json();
+  if (!app.id) throw new Error("sample upload: " + errText(app));
+  const pdf = samplePdf();
+  const s = await (await fetch(`https://graph.facebook.com/v21.0/${app.id}/uploads?file_length=${pdf.length}&file_type=application/pdf&file_name=sample.pdf`,
+    { method: "POST", headers: { Authorization: `Bearer ${token}` } })).json();
+  if (!s.id) throw new Error("sample upload: " + errText(s));
+  const u = await (await fetch(`https://graph.facebook.com/v21.0/${s.id}`,
+    { method: "POST", headers: { Authorization: `OAuth ${token}`, file_offset: "0" }, body: pdf })).json();
+  if (!u.h) throw new Error("sample upload: " + errText(u));
+  return u.h;
 }
 
 // Meta's generic "Invalid parameter" hides the useful part — surface it.
@@ -463,7 +512,9 @@ module.exports = async (req, res) => {
         const r = await fetch(`https://graph.facebook.com/v21.0/${WABA}/message_templates`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify(payload(tpl)),
+          body: JSON.stringify(!tpl.samplePdf ? payload(tpl) : Object.assign(payload(tpl), {
+            components: [Object.assign({}, tpl.components[0], { example: { header_handle: [await sampleHandle(token)] } })].concat(tpl.components.slice(1)),
+          })),
         });
         const d = await r.json().catch(() => ({}));
         out.push({ name: tpl.name, ok: r.ok, optional: !!tpl.optional, resp: r.ok ? d : (tpl.optional ? `${tpl.optionalWhy} (Meta: ${errText(d)})` : errText(d)) });

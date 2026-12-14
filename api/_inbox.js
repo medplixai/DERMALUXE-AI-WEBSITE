@@ -36,6 +36,9 @@ async function log(cfg, phone, m) {
   await guard.kvCommand(cfg, ["LPUSH", `ib:m:${ph}`, JSON.stringify(rec)]);
   await guard.kvCommand(cfg, ["LTRIM", `ib:m:${ph}`, "0", "199"]).catch(() => {});
   await guard.kvCommand(cfg, ["EXPIRE", `ib:m:${ph}`, String(KEEP)]).catch(() => {});
+  // quiet: kept in the thread, but the conversation list is left as it is
+  // (bills and reminders from HMS, hms-send.js).
+  if (m.quiet) return now;
   const meta = parse(((await guard.kvCommand(cfg, ["GET", `ib:t:${ph}`]).catch(() => ({}))) || {}).result || "", null) || { phone: ph, unread: 0 };
   if (m.name) meta.name = String(m.name).slice(0, 60);
   meta.last = text.slice(0, 140);

@@ -52,6 +52,9 @@ const ten = (p) => String(p || "").replace(/\D/g, "").slice(-10);
 async function existingPatient(cfg, phone) {
   const ph = ten(phone);
   try {
+    // billed, prescribed or recalled through HMS (hms-send.js)
+    const hms = await guard.kvCommand(cfg, ["GET", `hms:pt:${ph}`]);
+    if (hms && hms.result) return true;
     const done = await guard.kvCommand(cfg, ["LRANGE", "appt:done", "0", "499"]);
     for (const raw of ((done && done.result) || [])) { try { const a = JSON.parse(raw); if (ten(a.ph) === ph && a.status === "done") return true; } catch (e) {} }
     const leads = await guard.kvCommand(cfg, ["LRANGE", "dl_leads", "0", "599"]);
